@@ -132,6 +132,7 @@ Replace Raycast with a **native macOS app** that delivers instant responsiveness
 - **Window snap (minimal)** — built-in commands for left / right / top / bottom half, first third / last two thirds, move to top / bottom / left / right (keep size, flush to edge), maximize (fill visible frame in the current Space — not macOS fullscreen) / reasonable size (~60% centered, Tinycast-style). Accessibility. Grow only with deliberate, small additions.
 - **Text expander (PoC)** — system-wide `$time` → `yyyy-MM-dd HH:mm` (Tinycast-style CGEvent tap). Accessibility. No snippet UI / marketplace yet.
 - **App toggle (hyper-like)** — Left Control + key chords from `~/.config/roocast/bindings.toml` show/hide a few apps (e.g. Left Control+T → Ghostty). Swallows the chord. Accessibility. Not a full Hyper key remapper.
+- **Appearance** — type `dark` / `light` / `toggle appearance` to set or flip the system theme. SkyLight (`SLSSetAppearanceThemeNotifying`); no Automation prompt. Does not change the automatic appearance schedule.
 
 ## What Roocast Is NOT
 
@@ -141,11 +142,10 @@ Replace Raycast with a **native macOS app** that delivers instant responsiveness
 - Not a full snippet manager (PoC `$time` only — no editor, sync, or Raycast import yet)
 - Not a zoxide UI / DB editor (CLI match only — no interactive picker, import, or score editing)
 - Not a Hyper key / Karabiner replacement (a few Left-Control app toggles only — no caps-lock remap or system-wide layers)
-- Not a system appearance toggler yet (Tinycast System Events path needs Automation; prefs write unproven — see `docs/BACKLOG.md`)
 - Not a workflow automator (use Shortcuts or Keyboard Maestro)
 - Not a replacement for Spotlight's file search (use HoudahSpot or find)
 
-Roocast is a **launcher with clipboard history, quick math, ad-hoc countdown island, zoxide jumps, light window snap, a minimal text expander, and a few Left-Control app toggles**. It launches apps, finds files, runs commands, recalls what you copied, evaluates expressions, can start a one-shot countdown pill, jumps to frecent folders via `z`, can pin a window to a half / third / fill the Space / reasonable size, expands `$time`, and can toggle Ghostty-class apps from a TOML config. That's it.
+Roocast is a **launcher with clipboard history, quick math, ad-hoc countdown island, zoxide jumps, light window snap, a system appearance toggle, a minimal text expander, and a few Left-Control app toggles**. It launches apps, finds files, runs commands, recalls what you copied, evaluates expressions, can start a one-shot countdown pill, jumps to frecent folders via `z`, can pin a window to a half / third / fill the Space / reasonable size, can set or flip light/dark, expands `$time`, and can toggle Ghostty-class apps from a TOML config. That's it.
 
 ---
 

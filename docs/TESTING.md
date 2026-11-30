@@ -104,6 +104,7 @@ If the change is a one-line copy tweak or pure docs, skip the ceremony. If the c
 | ⌘K menu placement | `ActionsMenuPlacement` | Live viewport sizing (no const-height twitch); below/above clamp |
 | Smart Ranking | `UsageRanking`, `UsageRankingStore` | Frecent/terms; scoreBoost; AppSearch 1–2 char steer; demote still sinks |
 | Window snap math | `WindowSnap` (pure helpers) | Frame math where extracted |
+| Appearance | `AppearanceTheme`, `AppSearch` | Set vs toggle target; no-op when already set; fail when read/read-back fails; `dark` / `light` / `toggle appearance` ranking |
 | Zoxide / expander / toggles | parsers & path helpers | Grammar and path resolution without requiring live CLI when possible |
 
 New feature → new or extended tests in the same PR. “We’ll test later” is not acceptable for core services.

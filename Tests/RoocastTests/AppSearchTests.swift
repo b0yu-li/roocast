@@ -525,4 +525,66 @@ final class AppSearchTests: XCTestCase {
         let ranked = AppSearch.switchSuggestions(apps: [slack, zoom], usage: usage)
         XCTAssertEqual(ranked.first?.name, "Zoom")
     }
+
+    func testMatchesDarkModeCommand() {
+        XCTAssertTrue(AppSearch.matchesDarkModeCommand("d"))
+        XCTAssertTrue(AppSearch.matchesDarkModeCommand("dark"))
+        XCTAssertTrue(AppSearch.matchesDarkModeCommand("dark mode"))
+        XCTAssertTrue(AppSearch.matchesDarkModeCommand("Dark"))
+        XCTAssertFalse(AppSearch.matchesDarkModeCommand(""))
+        XCTAssertFalse(AppSearch.matchesDarkModeCommand("light"))
+        XCTAssertFalse(AppSearch.matchesDarkModeCommand("darker"))
+    }
+
+    func testMatchesLightModeCommand() {
+        XCTAssertTrue(AppSearch.matchesLightModeCommand("l"))
+        XCTAssertTrue(AppSearch.matchesLightModeCommand("li"))
+        XCTAssertTrue(AppSearch.matchesLightModeCommand("light"))
+        XCTAssertTrue(AppSearch.matchesLightModeCommand("light mode"))
+        XCTAssertFalse(AppSearch.matchesLightModeCommand(""))
+        XCTAssertFalse(AppSearch.matchesLightModeCommand("left"))
+        XCTAssertFalse(AppSearch.matchesLightModeCommand("leftover"))
+    }
+
+    func testMatchesToggleAppearanceCommand() {
+        XCTAssertTrue(AppSearch.matchesToggleAppearanceCommand("t"))
+        XCTAssertTrue(AppSearch.matchesToggleAppearanceCommand("tog"))
+        XCTAssertTrue(AppSearch.matchesToggleAppearanceCommand("toggle"))
+        XCTAssertTrue(AppSearch.matchesToggleAppearanceCommand("toggle appearance"))
+        XCTAssertTrue(AppSearch.matchesToggleAppearanceCommand("toggle dark"))
+        XCTAssertTrue(AppSearch.matchesToggleAppearanceCommand("toggle dark mode"))
+        XCTAssertFalse(AppSearch.matchesToggleAppearanceCommand(""))
+        XCTAssertFalse(AppSearch.matchesToggleAppearanceCommand("appearance"))
+        XCTAssertFalse(AppSearch.matchesToggleAppearanceCommand("dark"))
+    }
+
+    func testResultsPutsDarkModeFirst() {
+        let results = AppSearch.results(query: "dark", apps: [AppItem.stub(name: "Dashboard")], folders: [])
+        XCTAssertEqual(results.first?.kind, .darkMode)
+        XCTAssertEqual(results.first?.name, "Dark Mode")
+    }
+
+    func testResultsLightDoesNotMatchLeftHalf() {
+        let results = AppSearch.results(query: "light", apps: [], folders: [])
+        XCTAssertEqual(results.map(\.kind), [.lightMode])
+    }
+
+    func testResultsLeftDoesNotMatchLightMode() {
+        let results = AppSearch.results(query: "left", apps: [], folders: [])
+        XCTAssertTrue(results.contains { $0.kind == .leftHalf })
+        XCTAssertFalse(results.contains { $0.kind == .lightMode })
+    }
+
+    func testResultsSingleLKeepsLeftHalfAheadOfLightMode() {
+        let results = AppSearch.results(query: "l", apps: [], folders: [])
+        XCTAssertEqual(results.first?.kind, .leftHalf)
+        XCTAssertTrue(results.contains { $0.kind == .lightMode })
+    }
+
+    func testResultsToggleAppearance() {
+        let results = AppSearch.results(query: "toggle appearance", apps: [], folders: [])
+        XCTAssertEqual(results.first?.kind, .toggleAppearance)
+        let darkPhrase = AppSearch.results(query: "toggle dark mode", apps: [], folders: [])
+        XCTAssertEqual(darkPhrase.first?.kind, .toggleAppearance)
+    }
 }

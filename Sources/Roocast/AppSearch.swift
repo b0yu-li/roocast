@@ -149,6 +149,35 @@ enum AppSearch {
         )
     }
 
+    /// Matches as the user types toward "dark" / "dark mode".
+    nonisolated static func matchesDarkModeCommand(_ query: String) -> Bool {
+        matchesBuiltInCommand(
+            query,
+            phrases: ["dark", "dark mode"],
+            aliases: []
+        )
+    }
+
+    /// Matches as the user types toward "light" / "light mode".
+    nonisolated static func matchesLightModeCommand(_ query: String) -> Bool {
+        matchesBuiltInCommand(
+            query,
+            phrases: ["light", "light mode"],
+            aliases: []
+        )
+    }
+
+    /// Matches as the user types toward "toggle appearance" / "toggle dark mode".
+    ///
+    /// Bare "appearance" is not a phrase — that would surface this row for every "a…" query.
+    nonisolated static func matchesToggleAppearanceCommand(_ query: String) -> Bool {
+        matchesBuiltInCommand(
+            query,
+            phrases: ["toggle appearance", "toggle dark mode"],
+            aliases: []
+        )
+    }
+
     /// Prefix match on display phrases, or exact alias (e.g. `lh`).
     nonisolated private static func matchesBuiltInCommand(
         _ query: String,
@@ -268,6 +297,15 @@ enum AppSearch {
         }
         if matchesMoveToRightCommand(lowered) {
             builtIns.append(.moveToRight)
+        }
+        if matchesDarkModeCommand(lowered) {
+            builtIns.append(.darkMode)
+        }
+        if matchesLightModeCommand(lowered) {
+            builtIns.append(.lightMode)
+        }
+        if matchesToggleAppearanceCommand(lowered) {
+            builtIns.append(.toggleAppearance)
         }
         output.append(
             contentsOf: rank(

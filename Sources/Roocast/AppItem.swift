@@ -19,6 +19,9 @@ struct AppItem: Identifiable, Hashable {
         case moveToRight
         case maximize
         case reasonableSize
+        case darkMode
+        case lightMode
+        case toggleAppearance
         /// Lead calculator row — Enter copies `copyText`.
         case calculator(copyText: String)
         /// Lead countdown row — Enter starts the island for `seconds`.
@@ -382,6 +385,63 @@ struct AppItem: Identifiable, Hashable {
             profile: nil,
             aliases: ["mtr"],
             kind: .moveToRight
+        )
+    }()
+
+    /// Built-in command: set the system appearance to dark.
+    static let darkMode: AppItem = {
+        let icon = NSImage(
+            systemSymbolName: "moon.fill",
+            accessibilityDescription: "Dark Mode"
+        )
+        icon?.size = NSSize(width: 32, height: 32)
+        return AppItem(
+            id: nameBasedUUID("roocast.command.dark-mode"),
+            name: "Dark Mode",
+            path: "Command",
+            icon: icon,
+            isRunning: false,
+            profile: nil,
+            aliases: [],
+            kind: .darkMode
+        )
+    }()
+
+    /// Built-in command: set the system appearance to light.
+    static let lightMode: AppItem = {
+        let icon = NSImage(
+            systemSymbolName: "sun.max.fill",
+            accessibilityDescription: "Light Mode"
+        )
+        icon?.size = NSSize(width: 32, height: 32)
+        return AppItem(
+            id: nameBasedUUID("roocast.command.light-mode"),
+            name: "Light Mode",
+            path: "Command",
+            icon: icon,
+            isRunning: false,
+            profile: nil,
+            aliases: [],
+            kind: .lightMode
+        )
+    }()
+
+    /// Built-in command: flip the system appearance.
+    static let toggleAppearance: AppItem = {
+        let icon = NSImage(
+            systemSymbolName: "circle.lefthalf.filled",
+            accessibilityDescription: "Toggle Appearance"
+        )
+        icon?.size = NSSize(width: 32, height: 32)
+        return AppItem(
+            id: nameBasedUUID("roocast.command.toggle-appearance"),
+            name: "Toggle Appearance",
+            path: "Command",
+            icon: icon,
+            isRunning: false,
+            profile: nil,
+            aliases: ["toggle dark mode"],
+            kind: .toggleAppearance
         )
     }()
 

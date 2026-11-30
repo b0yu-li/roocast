@@ -346,6 +346,15 @@ struct ContentView: View {
         usageRanking.visit(itemID: app.id, query: usageQuery)
     }
 
+    private func appearanceCommand(for kind: AppItem.Kind) -> AppearanceCommand? {
+        switch kind {
+        case .darkMode: return .setDark
+        case .lightMode: return .setLight
+        case .toggleAppearance: return .toggle
+        default: return nil
+        }
+    }
+
     private func launchSelectedApp() {
         guard !filteredApps.isEmpty else { return }
         guard navigationState.selectedIndex < filteredApps.count else { return }
@@ -397,6 +406,15 @@ struct ContentView: View {
             searchSession.clear()
             onDismiss(false)
             UninstallRoocast.run()
+            return
+        }
+
+        if let command = appearanceCommand(for: app.kind) {
+            // Stay open when the theme could not be read or confirmed.
+            guard AppearanceTheme.apply(command) else { return }
+            recordUsage(for: app)
+            searchSession.clear()
+            onDismiss(true)
             return
         }
 

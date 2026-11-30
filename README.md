@@ -14,7 +14,7 @@ brew install --cask roocast
 
 - **Launcher** — ⌘Space app / folder search
 - **Clipboard history** — ⌘Esc
-- **Calculator**, **zoxide** jumps, light **window snap**, minimal **text expander**, Left-Control **app toggles**
+- **Calculator**, **zoxide** jumps, light **window snap**, **light/dark** (`dark`, `light`, `toggle appearance`), minimal **text expander**, Left-Control **app toggles**
 
 Requires **macOS 14+**. Grant **Accessibility** when prompted.
 
