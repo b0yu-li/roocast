@@ -122,6 +122,19 @@ New feature → new or extended tests in the same PR. “We’ll test later” i
 
 Document smoke steps in the PR when the change touches those surfaces.
 
+### Hidden-app restore
+
+Summon a running app with Enter. `~/Library/Logs/Roocast/focus.log` logs each in-bundle process as `candidate` (`pid`, `policy`, `hidden`, `selected`), then on the next turn `activate … ok=`, a window census (`windows total=`, `minimized=`, `read=ok` or `could not read`), and `followUp … reopen=`.
+
+- Notes, Cursor, or Firefox after ⌘H: the regular process is `selected=true`, `reopen=false`, and the existing window comes forward.
+- The same apps minimized to the Dock: `unminimized=` is at least 1 and `reopen=false`.
+- WeChat after ⌘H: regular `WeChat.app` and nested `WeChatAppEx.app` are `selected=true`; a prohibited helper is `selected=false`. The main window comes forward. If it stays down, the `WeChatAppEx` candidate line (policy and hidden) is the next fact.
+- Not running: one `no running instance — fire-and-forget openApplication`, and no `reopen`.
+
+### Countdown completion
+
+`tim` + Tab, `3s`, Enter. At zero the system sound is Hero. The pill still dismisses about a second later.
+
 ---
 
 ## Test code conventions

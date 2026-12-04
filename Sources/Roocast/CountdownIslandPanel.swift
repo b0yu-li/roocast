@@ -146,7 +146,7 @@ final class CountdownIslandPanel: NSPanel {
         if remaining <= 0 {
             timeLabel.stringValue = "0:00"
             stopTimer()
-            NSSound(named: "Glass")?.play()
+            NSSound(named: NSSound.Name(Countdown.completionSoundName))?.play()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.85) { [weak self] in
                 self?.orderOut(nil)
             }

@@ -55,6 +55,10 @@ final class CountdownTests: XCTestCase {
         XCTAssertEqual(Countdown.parseDuration("10"), 600)
     }
 
+    func testCompletionSoundIsHero() {
+        XCTAssertEqual(Countdown.completionSoundName, "Hero")
+    }
+
     func testFormat() {
         XCTAssertEqual(Countdown.format(seconds: 5), "0:05")
         XCTAssertEqual(Countdown.format(seconds: 65), "1:05")

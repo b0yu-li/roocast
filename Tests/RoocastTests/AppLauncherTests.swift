@@ -78,10 +78,11 @@ final class AppLauncherTests: XCTestCase {
     }
 
     func testAppVersionString() {
-        XCTAssertEqual(AppVersion.string, "0.15.0")
+        XCTAssertEqual(AppVersion.string, "0.16.0")
         XCTAssertEqual(AppVersion.major, 0)
-        XCTAssertEqual(AppVersion.minor, 15)
+        XCTAssertEqual(AppVersion.minor, 16)
         XCTAssertEqual(AppVersion.patch, 0)
+        XCTAssertEqual(AppVersion.build, 5)
     }
 
     /// Reindex must reuse the same id or the switcher ForEach rebuilds every row (visible jump).

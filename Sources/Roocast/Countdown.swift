@@ -2,6 +2,10 @@ import Foundation
 
 /// CLI-style ad-hoc countdown: `timer 5m` / `countdown 90s` / `timer 1h30m`.
 enum Countdown {
+    /// System sound played when the island reaches zero.
+    /// Hero is the macOS "finished" cue; Glass was too short to notice.
+    nonisolated static let completionSoundName = "Hero"
+
     struct Spec: Equatable {
         /// Whole seconds to count down (≥ 1).
         let seconds: Int
