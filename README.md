@@ -12,7 +12,7 @@ brew install --cask roocast
 
 ## What it does
 
-- **Launcher** — ⌘Space app / folder search
+- **Launcher** — ⌘Space or ⌥Space app / folder search. Optional open at login. Settings: ⌘,
 - **Clipboard history** — ⌘Esc
 - **Calculator**, **zoxide** jumps, light **window snap**, **light/dark** (`dark`, `light`, `toggle appearance`), minimal **text expander**, Left-Control **app toggles**
 

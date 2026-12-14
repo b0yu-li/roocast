@@ -1,6 +1,14 @@
 import AppKit
 import Foundation
 
+/// AC9. Turn Spotlight’s ⌘Space back on only when setup actually gave it to Roocast.
+enum UninstallSideEffects {
+    static func shouldRestoreSpotlight(_ preferences: LauncherPreferences?) -> Bool {
+        guard let preferences else { return false }
+        return preferences.onboardingCompleted && preferences.launcherHotKey == .commandSpace
+    }
+}
+
 /// Clean uninstall: remove local data (Homebrew zap paths) + trash the .app, then quit.
 ///
 /// Preserves `~/Library/Application Support/Roocast/notary/` so a maintainer
@@ -30,6 +38,18 @@ enum UninstallRoocast {
         alert.addButton(withTitle: "Uninstall")
         alert.addButton(withTitle: "Cancel")
         guard alert.runModal() == .alertFirstButtonReturn else { return }
+
+        let prefs = LauncherPreferencesStore.load(from: LauncherPreferencesStore.defaultFileURL)
+        if UninstallSideEffects.shouldRestoreSpotlight(prefs) {
+            SpotlightShortcutStore.writeShowSpotlight(
+                SpotlightShortcutPlan.applying(.optionSpace, to: SpotlightShortcutStore.readShowSpotlight())
+            )
+        }
+        do {
+            try LoginItemController.setEnabled(false)
+        } catch {
+            FocusRestorer.log("uninstall: login item \(error.localizedDescription)")
+        }
 
         let errors = performUninstall(bundleURL: Bundle.main.bundleURL)
         if !errors.isEmpty {

@@ -67,4 +67,22 @@ final class NavigationStateTests: XCTestCase {
         XCTAssertEqual(nav.selectedIndex, 0)
         XCTAssertEqual(nav.maxIndex, 9)
     }
+
+    /// Clipboard summon recreates the list from this epoch, including when row 0 was already selected.
+    func testSyncBumpsScrollEpochWhenIndexAlreadyZero() {
+        let nav = NavigationState()
+        nav.selectedIndex = 0
+        let before = nav.scrollEpoch
+        nav.sync(itemCount: 5)
+        XCTAssertEqual(nav.selectedIndex, 0)
+        XCTAssertEqual(nav.scrollEpoch, before + 1)
+    }
+
+    func testSyncFromLowerIndexResetsAndBumpsScrollEpoch() {
+        let nav = NavigationState()
+        nav.selectedIndex = 4
+        nav.sync(itemCount: 10)
+        XCTAssertEqual(nav.selectedIndex, 0)
+        XCTAssertEqual(nav.scrollEpoch, 1)
+    }
 }

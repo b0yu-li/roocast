@@ -124,7 +124,7 @@ Replace Raycast with a **native macOS app** that delivers instant responsiveness
 
 ## What Roocast Is
 
-- **Launcher** — ⌘Space summons app/folder search (global hotkey). On-device frecent + recent query terms steer ranking (Smart Ranking); still no phone-home telemetry.
+- **Launcher** — ⌘Space or ⌥Space summons app/folder search (global hotkey; setup can give ⌘Space to Roocast and turn Spotlight’s shortcut off). Optional open at login. Settings: ⌘, while the launcher or clipboard panel is key. On-device frecent + recent query terms steer ranking (Smart Ranking); still no phone-home telemetry.
 - **Clipboard history** — ⌘Esc summons recent pasteboard items (global hotkey, same process). Text + images (Finder image files as path pointers — not copied into Application Support; inline PNG/TIFF → owned PNG blobs; paste publishes fileURL, not image bytes); list + preview split pane; no OCR / non-image file gallery yet.
 - **Calculator (math)** — type an expression (`2+2`, `sqrt(9)`, `10% of 50`); a lead result row appears; Enter copies the answer. Tinycast-inspired, math-only (no units/currency/history yet).
 - **Countdown (ad-hoc)** — type `tim` + Tab to lock `timer` (or `countdown`), then a duration (`2h`); Enter starts a compact floating pill (draggable; overlay × on hover at the top-left corner). One active countdown; Esc does not cancel; sound when done.
@@ -174,7 +174,7 @@ roocast/
 │   ├── UI/                ← SwiftUI views, materials, components
 │   ├── Core/              ← Search engine, app discovery, clipboard store
 │   ├── Extensions/        ← Extension protocol + built-in extensions
-│   ├── Services/          ← Window management, hotkeys (⌘Space / ⌘Esc), accessibility
+│   ├── Services/          ← Window management, hotkeys (⌘Space or ⌥Space / ⌘Esc), accessibility
 │   └── Resources/         ← Assets, localization
 ├── RoocastTests/
 ├── RoocastUITests/

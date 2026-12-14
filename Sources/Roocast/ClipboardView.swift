@@ -15,9 +15,16 @@ enum ClipboardMenuLayout {
     static let menuWidth: CGFloat = 260
 }
 
+/// Clipboard search text, owned by the panel so a summon can clear it
+/// even when the hidden SwiftUI view misses `clipboardWillShow`.
+@MainActor
+final class ClipboardQueryModel: ObservableObject {
+    @Published var text = ""
+}
+
 struct ClipboardView: View {
-    @State private var query = ""
     @ObservedObject var store: ClipboardStore
+    @ObservedObject var queryModel: ClipboardQueryModel
     @ObservedObject var menuModel: ClipboardActionsModel
     @ObservedObject var navigationState: NavigationState
     @FocusState private var isSearchFocused: Bool
@@ -38,7 +45,7 @@ struct ClipboardView: View {
     }
 
     var filteredItems: [ClipboardItem] {
-        store.items(matching: query)
+        store.items(matching: queryModel.text)
     }
 
     private var selectedItem: ClipboardItem? {
@@ -80,14 +87,14 @@ struct ClipboardView: View {
             pasteSelected()
         }
         .onReceive(NotificationCenter.default.publisher(for: .clipboardWillShow)) { _ in
-            query = ""
+            queryModel.text = ""
             menuModel.close()
             navigationState.sync(itemCount: filteredItems.count)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
                 isSearchFocused = true
             }
         }
-        .onChange(of: query) { _, _ in
+        .onChange(of: queryModel.text) { _, _ in
             navigationState.sync(itemCount: filteredItems.count)
             // Typing filters the list — a menu anchored to a stale row is meaningless.
             if menuModel.isOpen { menuModel.close() }
@@ -106,15 +113,15 @@ struct ClipboardView: View {
                 .foregroundStyle(isSearchFocused ? Color.accentColor : .secondary)
 
             SearchField(
-                text: $query,
+                text: $queryModel.text,
                 placeholder: "Search clipboard…",
                 fontSize: 16,
                 onSubmit: { pasteSelected() }
             )
             .frame(height: 28)
 
-            if !query.isEmpty {
-                Button(action: { query = "" }) {
+            if !queryModel.text.isEmpty {
+                Button(action: { queryModel.text = "" }) {
                     Image(systemName: "xmark.circle.fill")
                         .font(.system(size: 14))
                         .foregroundStyle(.tertiary)
@@ -203,6 +210,9 @@ struct ClipboardView: View {
             ScrollView {
                 listContent
             }
+            // New identity on every summon, including when the index was already 0,
+            // so the offset and any stale LazyVStack highlight cannot survive.
+            .id(navigationState.scrollEpoch)
             .onChange(of: navigationState.selectedIndex) { _, index in
                 // Minimum scroll to reveal — `.center` hid early rows on short lists.
                 guard filteredItems.indices.contains(index) else { return }
@@ -415,7 +425,7 @@ struct ClipboardView: View {
     private func pasteSelected() {
         guard !filteredItems.isEmpty else {
             FocusRestorer.log(
-                "clipboard: pasteSelected skipped — empty filter (query=\(query.debugDescription) history=\(store.items.count))"
+                "clipboard: pasteSelected skipped — empty filter (query=\(queryModel.text.debugDescription) history=\(store.items.count))"
             )
             return
         }
@@ -426,7 +436,7 @@ struct ClipboardView: View {
             return
         }
         let item = filteredItems[navigationState.selectedIndex]
-        query = ""
+        queryModel.text = ""
         onPaste(item)
     }
 }

@@ -2,6 +2,9 @@ import Foundation
 
 final class NavigationState: ObservableObject {
     @Published var selectedIndex = 0
+    /// Bumped by `sync` even when `selectedIndex` does not change, so a list can
+    /// drop a preserved scroll offset and a stale row highlight.
+    @Published var scrollEpoch = 0
     var maxIndex = 0
 
     func moveUp() {
@@ -32,5 +35,6 @@ final class NavigationState: ObservableObject {
     func sync(itemCount: Int) {
         reset()
         updateBounds(itemCount: itemCount)
+        scrollEpoch += 1
     }
 }

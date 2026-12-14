@@ -7,7 +7,7 @@ enum LauncherLayout {
     /// Results area stays ~400; footer adds Raycast-style hint bar below.
     static let height: CGFloat = 400 + footerHeight
     static let cornerRadius: CGFloat = 10
-    /// Raycast-style bottom hint bar (Open ↵ · Actions ⌘K).
+    /// Raycast-style bottom hint bar (Open ↵ · Settings ⌘, · Actions ⌘K).
     static let footerHeight: CGFloat = 32
 }
 
@@ -237,7 +237,7 @@ struct ContentView: View {
         }
     }
 
-    /// Raycast-style hint row: primary action + Actions ⌘K.
+    /// Raycast-style hint row: primary action + Settings ⌘, + Actions ⌘K.
     private var actionsFooter: some View {
         VStack(spacing: 0) {
             Rectangle()
@@ -258,7 +258,18 @@ struct ContentView: View {
                 Rectangle()
                     .fill(Color.primary.opacity(0.18))
                     .frame(width: 1, height: 12)
-                    .padding(.horizontal, 10)
+                    .padding(.horizontal, 8)
+                HStack(spacing: 5) {
+                    Text("Settings")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.secondary)
+                    KeyboardKeycap(label: "⌘")
+                    KeyboardKeycap(label: ",")
+                }
+                Rectangle()
+                    .fill(Color.primary.opacity(0.18))
+                    .frame(width: 1, height: 12)
+                    .padding(.horizontal, 8)
                 HStack(spacing: 5) {
                     Text("Actions")
                         .font(.system(size: 11, weight: .medium))
@@ -272,7 +283,7 @@ struct ContentView: View {
         }
         .frame(height: LauncherLayout.footerHeight)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Open, Return. Actions, Command K.")
+        .accessibilityLabel("Open, Return. Settings, Command comma. Actions, Command K.")
     }
 
     /// The actions menu, anchored below the selected row (above if it would

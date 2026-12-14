@@ -7,6 +7,35 @@ enum HotKeyID: UInt32 {
     case clipboard = 2
 }
 
+/// Launcher summon chord. Clipboard stays ⌘Esc.
+enum LauncherHotKey: String, Codable, Equatable, CaseIterable {
+    case commandSpace
+    case optionSpace
+
+    var carbonKeyCode: UInt32 { UInt32(kVK_Space) }
+
+    var carbonModifiers: UInt32 {
+        switch self {
+        case .commandSpace: UInt32(cmdKey)
+        case .optionSpace: UInt32(optionKey)
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .commandSpace: "⌘ Space"
+        case .optionSpace: "⌥ Space"
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .commandSpace: "Replace Spotlight"
+        case .optionSpace: "Keep Spotlight on ⌘ Space"
+        }
+    }
+}
+
 // Global event handler for hotkeys (cannot be a closure due to C function pointer requirement)
 private func hotKeyEventHandler(_: EventHandlerCallRef?, _ event: EventRef?, _: UnsafeMutableRawPointer?) -> OSStatus {
     guard let event = event else { return OSStatus(eventNotHandledErr) }
@@ -34,25 +63,50 @@ private func hotKeyEventHandler(_: EventHandlerCallRef?, _ event: EventRef?, _: 
     return noErr
 }
 
-/// Registers global Carbon hotkeys: ⌘Space (launcher) and ⌘Esc (clipboard).
+/// Registers global Carbon hotkeys: the launcher chord and ⌘Esc (clipboard).
 final class HotKeyManager {
     private var launcherHotKeyRef: EventHotKeyRef?
     private var clipboardHotKeyRef: EventHotKeyRef?
+    private(set) var launcherHotKey: LauncherHotKey
     let onLauncherToggle: () -> Void
     let onClipboardToggle: () -> Void
     static var activeManager: HotKeyManager?
 
-    init(onLauncherToggle: @escaping () -> Void, onClipboardToggle: @escaping () -> Void) {
+    private static let signature = OSType(0x524F4F54) // "ROOT"
+
+    init(
+        launcherHotKey: LauncherHotKey,
+        onLauncherToggle: @escaping () -> Void,
+        onClipboardToggle: @escaping () -> Void
+    ) {
+        self.launcherHotKey = launcherHotKey
         self.onLauncherToggle = onLauncherToggle
         self.onClipboardToggle = onClipboardToggle
         HotKeyManager.activeManager = self
         installHandlerIfNeeded()
-        registerHotKeys()
+        registerClipboardHotKey()
+        _ = registerLauncherHotKey(launcherHotKey)
     }
 
     deinit {
         unregisterHotKeys()
         HotKeyManager.activeManager = nil
+    }
+
+    /// Swap the launcher chord. On failure the previous chord stays registered.
+    @discardableResult
+    func setLauncherHotKey(_ chord: LauncherHotKey) -> OSStatus {
+        let previous = launcherHotKey
+        unregisterLauncher()
+        let status = registerLauncherHotKey(chord)
+        if status != noErr {
+            _ = registerLauncherHotKey(previous)
+            FocusRestorer.log("hotkey: register \(chord.rawValue) failed status=\(status); restored \(previous.rawValue)")
+            return status
+        }
+        launcherHotKey = chord
+        FocusRestorer.log("hotkey: launcher=\(chord.rawValue)")
+        return noErr
     }
 
     private static var didInstallHandler = false
@@ -73,29 +127,32 @@ final class HotKeyManager {
         Self.didInstallHandler = true
     }
 
-    private func registerHotKeys() {
-        // Signature "ROOT"
-        let signature = OSType(0x524F4F54)
-
+    @discardableResult
+    private func registerLauncherHotKey(_ chord: LauncherHotKey) -> OSStatus {
+        unregisterLauncher()
         var launcherID = EventHotKeyID()
-        launcherID.signature = signature
+        launcherID.signature = Self.signature
         launcherID.id = HotKeyID.launcher.rawValue
-
-        RegisterEventHotKey(
-            UInt32(kVK_Space),
-            UInt32(cmdKey),
+        let status = RegisterEventHotKey(
+            chord.carbonKeyCode,
+            chord.carbonModifiers,
             launcherID,
             GetApplicationEventTarget(),
             0,
             &launcherHotKeyRef
         )
+        if status != noErr {
+            launcherHotKeyRef = nil
+        }
+        return status
+    }
 
+    private func registerClipboardHotKey() {
         var clipboardID = EventHotKeyID()
-        clipboardID.signature = signature
+        clipboardID.signature = Self.signature
         clipboardID.id = HotKeyID.clipboard.rawValue
-
-        // ⌘Esc — same pattern Raycast uses; Carbon claims the combo while Roocast runs.
-        RegisterEventHotKey(
+        // ⌘Esc — Carbon claims the combo while Roocast runs.
+        let status = RegisterEventHotKey(
             UInt32(kVK_Escape),
             UInt32(cmdKey),
             clipboardID,
@@ -103,13 +160,21 @@ final class HotKeyManager {
             0,
             &clipboardHotKeyRef
         )
+        if status != noErr {
+            clipboardHotKeyRef = nil
+            FocusRestorer.log("hotkey: clipboard ⌘Esc failed status=\(status)")
+        }
     }
 
-    private func unregisterHotKeys() {
+    private func unregisterLauncher() {
         if let ref = launcherHotKeyRef {
             UnregisterEventHotKey(ref)
             launcherHotKeyRef = nil
         }
+    }
+
+    private func unregisterHotKeys() {
+        unregisterLauncher()
         if let ref = clipboardHotKeyRef {
             UnregisterEventHotKey(ref)
             clipboardHotKeyRef = nil

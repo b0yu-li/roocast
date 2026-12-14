@@ -3,8 +3,13 @@ import AppKit
 
 final class ClipboardPanel: FloatingPanel {
     let menuModel = ClipboardActionsModel()
+    let queryModel = ClipboardQueryModel()
+    private let store: ClipboardStore
+    private let navigationState: NavigationState
 
     init(store: ClipboardStore, navigationState: NavigationState, onPaste: @escaping (ClipboardItem) -> Void) {
+        self.store = store
+        self.navigationState = navigationState
         super.init(
             size: NSSize(width: ClipboardLayout.width, height: ClipboardLayout.height),
             willShowNotification: .clipboardWillShow,
@@ -14,6 +19,7 @@ final class ClipboardPanel: FloatingPanel {
         installHostingController(
             ClipboardView(
                 store: store,
+                queryModel: queryModel,
                 menuModel: menuModel,
                 navigationState: navigationState,
                 onPaste: onPaste,
@@ -34,6 +40,20 @@ final class ClipboardPanel: FloatingPanel {
     }
 
     func show() {
+        // Apply before the panel is ordered in. The hidden SwiftUI view can miss
+        // `clipboardWillShow`, and a remembered index is no longer the newest row.
+        let next = ClipboardSummon.apply(
+            ClipboardSummon(
+                query: queryModel.text,
+                selectedIndex: navigationState.selectedIndex,
+                scrollEpoch: navigationState.scrollEpoch
+            )
+        )
+        queryModel.text = next.query
+        navigationState.selectedIndex = next.selectedIndex
+        navigationState.scrollEpoch = next.scrollEpoch
+        navigationState.updateBounds(itemCount: store.items.count)
+        menuModel.close()
         super.show(afterBecomeKey: { [weak self] in
             self?.focusSearchField()
         })

@@ -23,11 +23,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var navigationState = NavigationState()
     private var clipboardNavigationState = NavigationState()
     private let clipboardStore = ClipboardStore()
+    private let preferencesStore = LauncherPreferencesStore()
+    private var setupWindow: SetupWindowController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         setupPanel()
         setupClipboardPanel()
         setupHotKey()
+        if preferencesStore.preferences.onboardingCompleted {
+            reconcileLoginItem()
+        }
         clipboardStore.startMonitoring()
         let expander = TextExpander()
         expander.start()
@@ -35,7 +40,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let toggles = AppToggleMonitor()
         toggles.start()
         appToggleMonitor = toggles
-        panel?.show()
+        presentStartupSurface()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -48,10 +53,111 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         clipboardStore.stopMonitoring()
     }
 
+    private func presentStartupSurface() {
+        let login = LoginLaunch.isCurrentProcess()
+        let surface = StartupPresentation.surface(
+            isLoginLaunch: login,
+            onboardingCompleted: preferencesStore.preferences.onboardingCompleted
+        )
+        FocusRestorer.log(
+            "launch: surface=\(surface) onboarded=\(preferencesStore.preferences.onboardingCompleted)"
+        )
+        switch surface {
+        case .hidden:
+            break
+        case .onboarding:
+            showSetup(mode: .onboarding)
+        case .launcher:
+            panel?.show()
+        }
+    }
+
+    private func reconcileLoginItem() {
+        do {
+            try LoginItemController.setEnabled(preferencesStore.preferences.openAtLogin)
+        } catch {
+            FocusRestorer.log("login-item: reconcile \(error.localizedDescription)")
+        }
+    }
+
+    private func showSetup(mode: SetupMode) {
+        let controller = setupWindow ?? SetupWindowController()
+        setupWindow = controller
+        let prefs = preferencesStore.preferences
+        let openAtLogin = mode == .onboarding ? true : LoginItemController.isOn
+        controller.show(
+            mode: mode,
+            hotKey: prefs.launcherHotKey,
+            openAtLogin: openAtLogin,
+            onApply: { [weak self] hotKey, openAtLogin, finishOnboarding in
+                self?.applySetup(
+                    hotKey: hotKey,
+                    openAtLogin: openAtLogin,
+                    finishOnboarding: finishOnboarding
+                ) ?? SetupFailure.loginItem
+            },
+            onFinished: { [weak self] in
+                guard mode == .onboarding else { return }
+                self?.panel?.show()
+            }
+        )
+    }
+
+    /// Applies the shortcut and login item together. A failure puts both back.
+    private func applySetup(
+        hotKey: LauncherHotKey,
+        openAtLogin: Bool,
+        finishOnboarding: Bool
+    ) -> String? {
+        guard let hotKeyManager else { return "Roocast isn’t ready yet." }
+        let previousHotKey = hotKeyManager.launcherHotKey
+        let spotlightBefore = SpotlightShortcutStore.readShowSpotlight()
+        SpotlightShortcutStore.writeShowSpotlight(
+            SpotlightShortcutPlan.applying(hotKey, to: spotlightBefore)
+        )
+        let status = hotKeyManager.setLauncherHotKey(hotKey)
+        if status != noErr {
+            restoreSpotlight(spotlightBefore)
+            return SetupFailure.hotKeyInUse(hotKey)
+        }
+        do {
+            try LoginItemController.setEnabled(openAtLogin)
+        } catch {
+            _ = hotKeyManager.setLauncherHotKey(previousHotKey)
+            restoreSpotlight(spotlightBefore)
+            FocusRestorer.log("login-item: \(error.localizedDescription)")
+            return SetupFailure.loginItem
+        }
+        let completed = finishOnboarding || preferencesStore.preferences.onboardingCompleted
+        preferencesStore.save(
+            hotKey: hotKey,
+            openAtLogin: openAtLogin,
+            onboardingCompleted: completed
+        )
+        return nil
+    }
+
+    private func restoreSpotlight(_ snapshot: SymbolicHotKey?) {
+        if let snapshot {
+            SpotlightShortcutStore.writeShowSpotlight(snapshot)
+        } else {
+            SpotlightShortcutStore.removeShowSpotlight()
+        }
+    }
+
+    private func openSettings() {
+        panel?.hide(restoreFocus: false)
+        clipboardPanel?.hide(restoreFocus: false)
+        showSetup(mode: .settings)
+    }
+
     private func setupPanel() {
         let panel = LauncherPanel(navigationState: navigationState)
         panel.onCountdown = { [weak self] seconds in
             self?.startCountdown(seconds: seconds)
+        }
+        panel.onCommandComma = { [weak self] in
+            self?.openSettings()
         }
         wireNavigation(panel, state: navigationState, enterNotification: .launchSelectedApp)
         self.panel = panel
@@ -71,6 +177,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self?.pasteClipboardItem(item)
             }
         )
+        clipboardPanel.onCommandComma = { [weak self] in
+            self?.openSettings()
+        }
         wireNavigation(
             clipboardPanel,
             state: clipboardNavigationState,
@@ -97,7 +206,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func setupHotKey() {
         // Carbon hotkey callbacks may arrive off the main actor — hop explicitly.
+        // Register the saved chord now. Spotlight and the login item wait for Continue.
         hotKeyManager = HotKeyManager(
+            launcherHotKey: preferencesStore.preferences.launcherHotKey,
             onLauncherToggle: { [weak self] in
                 Task { @MainActor in
                     self?.togglePanel()

@@ -1,0 +1,68 @@
+import Foundation
+
+/// Setup choices persisted under Application Support.
+struct LauncherPreferences: Codable, Equatable {
+    var onboardingCompleted: Bool
+    var launcherHotKey: LauncherHotKey
+    /// Last requested login-item state. The live switch is `SMAppService` status.
+    var openAtLogin: Bool
+
+    /// AC6. The setup screen starts here. Nothing is written until Continue.
+    static let setupDefaults = LauncherPreferences(
+        onboardingCompleted: false,
+        launcherHotKey: .commandSpace,
+        openAtLogin: true
+    )
+}
+
+/// JSON file `launcher-preferences.json`. Missing or unreadable files use setup defaults.
+@MainActor
+final class LauncherPreferencesStore: ObservableObject {
+    @Published private(set) var preferences: LauncherPreferences
+
+    private let fileURL: URL
+
+    nonisolated static var defaultFileURL: URL {
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        return home
+            .appendingPathComponent("Library/Application Support/Roocast", isDirectory: true)
+            .appendingPathComponent("launcher-preferences.json", isDirectory: false)
+    }
+
+    init(fileURL: URL = LauncherPreferencesStore.defaultFileURL) {
+        self.fileURL = fileURL
+        preferences = Self.load(from: fileURL)
+    }
+
+    func save(hotKey: LauncherHotKey, openAtLogin: Bool, onboardingCompleted: Bool) {
+        preferences = LauncherPreferences(
+            onboardingCompleted: onboardingCompleted,
+            launcherHotKey: hotKey,
+            openAtLogin: openAtLogin
+        )
+        persist()
+    }
+
+    nonisolated static func load(from url: URL) -> LauncherPreferences {
+        guard let data = try? Data(contentsOf: url),
+              let decoded = try? JSONDecoder().decode(LauncherPreferences.self, from: data)
+        else {
+            return .setupDefaults
+        }
+        return decoded
+    }
+
+    private func persist() {
+        let directory = fileURL.deletingLastPathComponent()
+        do {
+            try FileManager.default.createDirectory(
+                at: directory,
+                withIntermediateDirectories: true
+            )
+            let data = try JSONEncoder().encode(preferences)
+            try data.write(to: fileURL, options: .atomic)
+        } catch {
+            FocusRestorer.log("prefs: failed to persist \(error.localizedDescription)")
+        }
+    }
+}

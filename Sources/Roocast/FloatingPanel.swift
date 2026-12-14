@@ -10,6 +10,8 @@ class FloatingPanel: NSPanel {
     var onEnter: (() -> Void)?
     /// ⌘K toggles the row actions menu (Raycast-style) before the search field sees it.
     var onCommandK: (() -> Void)?
+    /// ⌘, opens Settings while this panel is key.
+    var onCommandComma: (() -> Void)?
     /// While the actions menu is up, navigation keys route to the menu; return true
     /// if consumed, false to let the key fall through to the search field.
     var onMenuKey: ((UInt16) -> Bool)?
@@ -237,6 +239,10 @@ class FloatingPanel: NSPanel {
                 onCommandK?()
                 return
             }
+            if event.keyCode == KeyCode.comma, Self.isBareCommand(event.modifierFlags) {
+                onCommandComma?()
+                return
+            }
             // Only intercept bare navigation keys. Leave ⌘C / ⌘X / ⌘V / etc. alone
             // so the search field's performKeyEquivalent can handle edit shortcuts.
             if Self.isBareNavigationModifiers(event.modifierFlags) {
@@ -293,6 +299,8 @@ enum KeyCode {
     static let downArrow: UInt16 = 125
     /// Bare ⌘K — the row actions menu toggle on the clipboard panel.
     static let k: UInt16 = 40
+    /// Bare ⌘, — Settings.
+    static let comma: UInt16 = 43
     /// fn+backspace — tinycast parity: delete entry chords removed, deletes are
     /// menu-only (⌘K → select → enter), so this key no longer deletes.
     static let forwardDelete: UInt16 = 117
