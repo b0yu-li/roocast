@@ -90,6 +90,9 @@ IDENTITY_LABEL="$(security find-identity -v -p codesigning 2>/dev/null \
 
 echo "🔨 Building ${APP_NAME} ${VERSION} (release)..."
 swift build -c release
+# Drop local symbols and debug info. A release build otherwise keeps absolute
+# source paths, including the maintainer's home directory.
+strip -xS "${BUILD_DIR}/${APP_NAME}"
 
 echo "📦 Assembling ${BUNDLE_NAME}..."
 rm -rf "${DIST_DIR}"
