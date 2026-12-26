@@ -1,13 +1,14 @@
 import AppKit
 import ApplicationServices
 
-/// Built-in window snap: halves, thirds, edge moves, maximize, or reasonable size.
+/// Built-in window snap: halves, thirds, edge moves, center, maximize, or reasonable size.
 ///
 /// Maximize fills `NSScreen.visibleFrame` (menu bar / Dock stay) — never toggles
 /// macOS `AXFullScreen` (which would create a new Space).
 /// Reasonable Size mirrors Tinycast: ~60% of the visible frame, capped, centered.
 /// Thirds / top / bottom halves use Tinycast fractional tiles with edge rounding.
 /// Move-to commands keep size and flush to one edge (hold the other axis).
+/// Center keeps size and places the window on the visible-frame midpoint.
 ///
 /// Mirrors Tinycast's AX path (`AXGeometry` + `AXWindowAccess.write`):
 /// work in Accessibility top-left coordinates, resolve the target window on the
@@ -32,15 +33,17 @@ enum WindowSnap {
         case moveToLeft
         /// Keep size; flush to the right edge (hold Y).
         case moveToRight
+        /// Keep size; center on the visible frame midpoint.
+        case center
         /// Fill the display's visible frame (current Space). Not macOS fullscreen.
         case maximize
         /// ~60% of visible frame, capped at 1025×900, centered (Tinycast).
         case reasonableSize
 
-        /// Move-to commands only write position.
+        /// Move-to and Center only write position.
         var resizes: Bool {
             switch self {
-            case .moveToTop, .moveToBottom, .moveToLeft, .moveToRight:
+            case .moveToTop, .moveToBottom, .moveToLeft, .moveToRight, .center:
                 return false
             default:
                 return true
@@ -78,7 +81,7 @@ enum WindowSnap {
             return verticalHalfFrame(of: visibleFrame, side: side)
         case .firstThird, .lastTwoThirds:
             return thirdFrame(of: visibleFrame, side: side)
-        case .moveToTop, .moveToBottom, .moveToLeft, .moveToRight:
+        case .moveToTop, .moveToBottom, .moveToLeft, .moveToRight, .center:
             // Needs the current window frame — callers should use `targetFrame`.
             return visibleFrame
         case .maximize:
@@ -204,8 +207,20 @@ enum WindowSnap {
         return rounded(clamped(frame, into: visibleFrame))
     }
 
+    /// Keep `current` size and place it on the visible-frame midpoint.
+    /// Oversized windows clamp the same way move-to commands do.
+    nonisolated static func centerFrame(of visibleFrame: CGRect, current: CGRect) -> CGRect {
+        let centered = CGRect(
+            x: visibleFrame.midX - current.width / 2,
+            y: visibleFrame.midY - current.height / 2,
+            width: current.width,
+            height: current.height
+        )
+        return rounded(clamped(centered, into: visibleFrame))
+    }
+
     /// Target frame in the same coordinate space as `visibleFrame`.
-    /// Pass `current` for move-to commands (size-preserving edge flush).
+    /// Pass `current` for move-to and Center (size-preserving placement).
     nonisolated static func targetFrame(
         of visibleFrame: CGRect,
         command: Command,
@@ -220,6 +235,8 @@ enum WindowSnap {
             return thirdFrame(of: visibleFrame, side: command)
         case .moveToTop, .moveToBottom, .moveToLeft, .moveToRight:
             return moveFrame(of: visibleFrame, current: current, command: command)
+        case .center:
+            return centerFrame(of: visibleFrame, current: current)
         case .maximize:
             return visibleFrame
         case .reasonableSize:

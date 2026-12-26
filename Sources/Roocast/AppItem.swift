@@ -17,6 +17,8 @@ struct AppItem: Identifiable, Hashable {
         case moveToBottom
         case moveToLeft
         case moveToRight
+        case center
+        case resetLauncherPosition
         case maximize
         case reasonableSize
         case darkMode
@@ -366,6 +368,44 @@ struct AppItem: Identifiable, Hashable {
             profile: nil,
             aliases: ["mtl"],
             kind: .moveToLeft
+        )
+    }()
+
+    /// Built-in command: keep size, center the prior focused window on its display.
+    static let center: AppItem = {
+        let icon = NSImage(
+            systemSymbolName: "rectangle.center.inset.filled",
+            accessibilityDescription: "Center"
+        )
+        icon?.size = NSSize(width: 32, height: 32)
+        return AppItem(
+            id: nameBasedUUID("roocast.command.center"),
+            name: "Center",
+            path: "Command",
+            icon: icon,
+            isRunning: false,
+            profile: nil,
+            aliases: [],
+            kind: .center
+        )
+    }()
+
+    /// Built-in command: put the launcher back on its default centered, near-top origin.
+    static let resetLauncherPosition: AppItem = {
+        let icon = NSImage(
+            systemSymbolName: "arrow.counterclockwise",
+            accessibilityDescription: "Reset Launcher Position"
+        )
+        icon?.size = NSSize(width: 32, height: 32)
+        return AppItem(
+            id: nameBasedUUID("roocast.command.reset-launcher-position"),
+            name: "Reset Launcher Position",
+            path: "Command",
+            icon: icon,
+            isRunning: false,
+            profile: nil,
+            aliases: ["reset position", "reset launcher"],
+            kind: .resetLauncherPosition
         )
     }()
 

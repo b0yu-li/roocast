@@ -149,6 +149,24 @@ enum AppSearch {
         )
     }
 
+    /// Matches as the user types toward "center". Keep size; place on the display midpoint.
+    nonisolated static func matchesCenterCommand(_ query: String) -> Bool {
+        matchesWindowSnapCommand(
+            query,
+            phrases: ["center"],
+            aliases: []
+        )
+    }
+
+    /// Matches as the user types toward "reset launcher position".
+    nonisolated static func matchesResetLauncherPositionCommand(_ query: String) -> Bool {
+        matchesBuiltInCommand(
+            query,
+            phrases: ["reset launcher position", "reset launcher", "reset position"],
+            aliases: ["reset position", "reset launcher"]
+        )
+    }
+
     /// Matches as the user types toward "dark" / "dark mode".
     nonisolated static func matchesDarkModeCommand(_ query: String) -> Bool {
         matchesBuiltInCommand(
@@ -297,6 +315,12 @@ enum AppSearch {
         }
         if matchesMoveToRightCommand(lowered) {
             builtIns.append(.moveToRight)
+        }
+        if matchesCenterCommand(lowered) {
+            builtIns.append(.center)
+        }
+        if matchesResetLauncherPositionCommand(lowered) {
+            builtIns.append(.resetLauncherPosition)
         }
         if matchesDarkModeCommand(lowered) {
             builtIns.append(.darkMode)

@@ -12,9 +12,9 @@ brew install --cask roocast
 
 ## What it does
 
-- **Launcher** — ⌘Space or ⌥Space app / folder search. Optional open at login. Settings: ⌘,
+- **Launcher** — ⌘Space or ⌥Space app / folder search. Optional open at login. Settings: ⌘, `reset launcher position` restores the default centered spot.
 - **Clipboard history** — ⌘Esc
-- **Calculator**, **zoxide** jumps, light **window snap**, **light/dark** (`dark`, `light`, `toggle appearance`), minimal **text expander**, Left-Control **app toggles**
+- **Calculator**, **zoxide** jumps, light **window snap** (`center` keeps size and places the window on the display midpoint), **light/dark** (`dark`, `light`, `toggle appearance`), minimal **text expander**, Left-Control **app toggles**
 
 Requires **macOS 14+**. Grant **Accessibility** when prompted.
 

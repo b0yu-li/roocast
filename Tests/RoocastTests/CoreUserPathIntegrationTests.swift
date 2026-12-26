@@ -144,6 +144,29 @@ final class CoreUserPathIntegrationTests: XCTestCase {
         XCTAssertEqual(frame.midY, visible.midY, accuracy: 1)
     }
 
+    func testCenterSearchHitMapsToKeepSizeCenteredFrame() {
+        let results = AppSearch.results(query: "center", apps: [], folders: [])
+        XCTAssertEqual(results.first?.kind, .center)
+
+        let visible = CGRect(x: 0, y: 0, width: 1200, height: 800)
+        let current = CGRect(x: 40, y: 60, width: 500, height: 320)
+        let frame = WindowSnap.targetFrame(of: visible, command: .center, current: current)
+        XCTAssertEqual(frame.size, current.size)
+        XCTAssertEqual(frame.midX, visible.midX, accuracy: 1)
+        XCTAssertEqual(frame.midY, visible.midY, accuracy: 1)
+        XCTAssertFalse(WindowSnap.Command.center.resizes)
+    }
+
+    func testResetLauncherPositionSearchHitMapsToDefaultOrigin() {
+        let results = AppSearch.results(query: "reset launcher position", apps: [], folders: [])
+        XCTAssertEqual(results.first?.kind, .resetLauncherPosition)
+
+        let visible = CGRect(x: 0, y: 0, width: 1920, height: 1050)
+        let size = CGSize(width: LauncherLayout.width, height: LauncherLayout.height)
+        let origin = FloatingPanelLayout.defaultOrigin(visibleFrame: visible, panelSize: size)
+        XCTAssertEqual(origin.x + size.width / 2, visible.midX, accuracy: 0.5)
+    }
+
     // MARK: - Zoxide: published match → search returns folder
 
     func testPublishedZoxideMatchReturnedBySearch() {

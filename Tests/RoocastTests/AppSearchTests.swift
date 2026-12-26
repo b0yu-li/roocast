@@ -138,6 +138,26 @@ final class AppSearchTests: XCTestCase {
         XCTAssertFalse(AppSearch.matchesReasonableSizeCommand("right"))
     }
 
+    func testMatchesCenterCommand() {
+        XCTAssertTrue(AppSearch.matchesCenterCommand("c"))
+        XCTAssertTrue(AppSearch.matchesCenterCommand("cen"))
+        XCTAssertTrue(AppSearch.matchesCenterCommand("center"))
+        XCTAssertTrue(AppSearch.matchesCenterCommand("Center"))
+        XCTAssertFalse(AppSearch.matchesCenterCommand(""))
+        XCTAssertFalse(AppSearch.matchesCenterCommand("centered"))
+        XCTAssertFalse(AppSearch.matchesCenterCommand("check"))
+    }
+
+    func testMatchesResetLauncherPositionCommand() {
+        XCTAssertTrue(AppSearch.matchesResetLauncherPositionCommand("reset"))
+        XCTAssertTrue(AppSearch.matchesResetLauncherPositionCommand("reset launcher"))
+        XCTAssertTrue(AppSearch.matchesResetLauncherPositionCommand("reset position"))
+        XCTAssertTrue(AppSearch.matchesResetLauncherPositionCommand("reset launcher position"))
+        XCTAssertFalse(AppSearch.matchesResetLauncherPositionCommand(""))
+        XCTAssertFalse(AppSearch.matchesResetLauncherPositionCommand("center"))
+        XCTAssertFalse(AppSearch.matchesResetLauncherPositionCommand("reasonable"))
+    }
+
     func testResultsPutsQuitFirst() {
         let apps = [
             AppItem.stub(name: "Notes"),
@@ -194,6 +214,32 @@ final class AppSearchTests: XCTestCase {
         let results = AppSearch.results(query: "reasonable", apps: apps)
         XCTAssertEqual(results.first?.kind, .reasonableSize)
         XCTAssertEqual(AppSearch.results(query: "rs", apps: []).first?.kind, .reasonableSize)
+    }
+
+    func testResultsPutsCenterFirst() {
+        let apps = [AppItem.stub(name: "Calendar")]
+        let results = AppSearch.results(query: "center", apps: apps)
+        XCTAssertEqual(results.first?.kind, .center)
+        XCTAssertEqual(results.first?.name, "Center")
+        XCTAssertEqual(AppSearch.results(query: "cen", apps: []).first?.kind, .center)
+        // "c" leads with the countdown hint (`c` uniquely prefixes countdown).
+        // Among command rows, shorter name Center still beats Check for Updates.
+        let cResults = AppSearch.results(query: "c", apps: [])
+        XCTAssertTrue(cResults.contains { $0.kind == .center })
+        let centerOrUpdates = cResults.filter { $0.kind == .center || $0.kind == .checkForUpdates }
+        XCTAssertEqual(centerOrUpdates.first?.kind, .center)
+    }
+
+    func testResultsPutsResetLauncherPositionFirst() {
+        let results = AppSearch.results(query: "reset launcher position", apps: [], folders: [])
+        XCTAssertEqual(results.first?.kind, .resetLauncherPosition)
+        XCTAssertEqual(results.first?.name, "Reset Launcher Position")
+        XCTAssertEqual(
+            AppSearch.results(query: "reset launcher", apps: []).first?.kind,
+            .resetLauncherPosition
+        )
+        // Window Center stays a separate command.
+        XCTAssertEqual(AppSearch.results(query: "center", apps: []).first?.kind, .center)
     }
 
     func testResultsPutsTopAndBottomHalfFirst() {

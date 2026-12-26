@@ -32,6 +32,9 @@ final class LauncherPanel: FloatingPanel {
                 onWindowSnap: { [weak self] command in
                     self?.performWindowSnap(command)
                 },
+                onResetLauncherPosition: { [weak self] in
+                    self?.resetPosition()
+                },
                 onCountdown: { [weak self] seconds in
                     self?.onCountdown?(seconds)
                 }

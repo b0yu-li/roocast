@@ -23,6 +23,8 @@ struct ContentView: View {
     let onDismiss: (_ restoreFocus: Bool) -> Void
     /// Snap/maximize the prior focused window. Panel supplies AX target.
     var onWindowSnap: ((WindowSnap.Command) -> Void)? = nil
+    /// Put the launcher back on its default centered origin. Panel stays open.
+    var onResetLauncherPosition: (() -> Void)? = nil
     /// Start (or replace) the Dynamic Island countdown pill.
     var onCountdown: ((Int) -> Void)? = nil
 
@@ -510,6 +512,20 @@ struct ContentView: View {
             recordUsage(for: app)
             searchSession.clear()
             onWindowSnap?(.moveToRight)
+            return
+        }
+
+        if app.kind == .center {
+            recordUsage(for: app)
+            searchSession.clear()
+            onWindowSnap?(.center)
+            return
+        }
+
+        if app.kind == .resetLauncherPosition {
+            recordUsage(for: app)
+            searchSession.clear()
+            onResetLauncherPosition?()
             return
         }
 

@@ -124,12 +124,12 @@ Replace Raycast with a **native macOS app** that delivers instant responsiveness
 
 ## What Roocast Is
 
-- **Launcher** — ⌘Space or ⌥Space summons app/folder search (global hotkey; setup can give ⌘Space to Roocast and turn Spotlight’s shortcut off). Optional open at login. Settings: ⌘, while the launcher or clipboard panel is key. On-device frecent + recent query terms steer ranking (Smart Ranking); still no phone-home telemetry.
+- **Launcher** — ⌘Space or ⌥Space summons app/folder search (global hotkey; setup can give ⌘Space to Roocast and turn Spotlight’s shortcut off). Optional open at login. Settings: ⌘, while the launcher or clipboard panel is key. `reset launcher position` puts the panel back on its default centered, near-top origin. On-device frecent + recent query terms steer ranking (Smart Ranking); still no phone-home telemetry.
 - **Clipboard history** — ⌘Esc summons recent pasteboard items (global hotkey, same process). Text + images (Finder image files as path pointers — not copied into Application Support; inline PNG/TIFF → owned PNG blobs; paste publishes fileURL, not image bytes); list + preview split pane; no OCR / non-image file gallery yet.
 - **Calculator (math)** — type an expression (`2+2`, `sqrt(9)`, `10% of 50`); a lead result row appears; Enter copies the answer. Tinycast-inspired, math-only (no units/currency/history yet).
 - **Countdown (ad-hoc)** — type `tim` + Tab to lock `timer` (or `countdown`), then a duration (`2h`); Enter starts a compact floating pill (draggable; overlay × on hover at the top-left corner). One active countdown; Esc does not cancel; sound when done.
 - **Zoxide jump** — type `z <keywords>` (e.g. `z downloads`); best frecent match via the `zoxide` CLI opens in Finder on Enter. Requires `zoxide` on the Mac (Homebrew path resolved explicitly for GUI apps).
-- **Window snap (minimal)** — built-in commands for left / right / top / bottom half, first third / last two thirds, move to top / bottom / left / right (keep size, flush to edge), maximize (fill visible frame in the current Space — not macOS fullscreen) / reasonable size (~60% centered, Tinycast-style). Accessibility. Grow only with deliberate, small additions.
+- **Window snap (minimal)** — built-in commands for left / right / top / bottom half, first third / last two thirds, move to top / bottom / left / right (keep size, flush to edge), center (keep size, place on the display midpoint), maximize (fill visible frame in the current Space — not macOS fullscreen) / reasonable size (~60% centered, Tinycast-style). Accessibility. Grow only with deliberate, small additions.
 - **Text expander (PoC)** — system-wide `$time` → `yyyy-MM-dd HH:mm` (Tinycast-style CGEvent tap). Accessibility. No snippet UI / marketplace yet.
 - **App toggle (hyper-like)** — Left Control + key chords from `~/.config/roocast/bindings.toml` show/hide a few apps (e.g. Left Control+T → Ghostty). Swallows the chord. Accessibility. Not a full Hyper key remapper.
 - **Appearance** — type `dark` / `light` / `toggle appearance` to set or flip the system theme. SkyLight (`SLSSetAppearanceThemeNotifying`); no Automation prompt. Does not change the automatic appearance schedule.
@@ -145,7 +145,7 @@ Replace Raycast with a **native macOS app** that delivers instant responsiveness
 - Not a workflow automator (use Shortcuts or Keyboard Maestro)
 - Not a replacement for Spotlight's file search (use HoudahSpot or find)
 
-Roocast is a **launcher with clipboard history, quick math, ad-hoc countdown island, zoxide jumps, light window snap, a system appearance toggle, a minimal text expander, and a few Left-Control app toggles**. It launches apps, finds files, runs commands, recalls what you copied, evaluates expressions, can start a one-shot countdown pill, jumps to frecent folders via `z`, can pin a window to a half / third / fill the Space / reasonable size, can set or flip light/dark, expands `$time`, and can toggle Ghostty-class apps from a TOML config. That's it.
+Roocast is a **launcher with clipboard history, quick math, ad-hoc countdown island, zoxide jumps, light window snap, a system appearance toggle, a minimal text expander, and a few Left-Control app toggles**. It launches apps, finds files, runs commands, recalls what you copied, evaluates expressions, can start a one-shot countdown pill, jumps to frecent folders via `z`, can pin a window to a half / third / fill the Space / center it / reasonable size, can set or flip light/dark, expands `$time`, and can toggle Ghostty-class apps from a TOML config. That's it.
 
 ---
 

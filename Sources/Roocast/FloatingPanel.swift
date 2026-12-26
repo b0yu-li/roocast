@@ -1,6 +1,20 @@
 import SwiftUI
 import AppKit
 
+/// Default floating-panel placement: horizontally centered, near the top of the visible frame.
+enum FloatingPanelLayout {
+    /// Gap between the top of the visible frame and the panel's top edge.
+    static let topInset: CGFloat = 80
+
+    /// AppKit origin for a panel of `panelSize` on `visibleFrame`.
+    nonisolated static func defaultOrigin(visibleFrame: CGRect, panelSize: CGSize) -> CGPoint {
+        CGPoint(
+            x: visibleFrame.midX - panelSize.width / 2,
+            y: visibleFrame.maxY - panelSize.height - topInset
+        )
+    }
+}
+
 /// Shared nonactivating floating panel: show/hide, prior-app focus, arrow/Enter/Esc.
 ///
 /// `LauncherPanel` and `ClipboardPanel` specialize content only; focus policy lives here.
@@ -223,12 +237,19 @@ class FloatingPanel: NSPanel {
         previousFocusSnapshot = FocusRestorer.Snapshot()
     }
 
+    /// Place the panel on the default centered, near-top origin of the current screen.
+    func resetPosition() {
+        positionNearTopOfMainScreen()
+    }
+
     private func positionNearTopOfMainScreen() {
-        guard let screen = NSScreen.main else { return }
-        let screenFrame = screen.visibleFrame
-        let x = screenFrame.midX - panelSize.width / 2
-        let y = screenFrame.maxY - panelSize.height - 80
-        setFrameOrigin(NSPoint(x: x, y: y))
+        guard let screen = NSScreen.main ?? NSScreen.screens.first else { return }
+        setFrameOrigin(
+            FloatingPanelLayout.defaultOrigin(
+                visibleFrame: screen.visibleFrame,
+                panelSize: panelSize
+            )
+        )
     }
 
     override func sendEvent(_ event: NSEvent) {

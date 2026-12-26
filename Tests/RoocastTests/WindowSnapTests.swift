@@ -160,6 +160,41 @@ final class WindowSnapTests: XCTestCase {
         XCTAssertEqual(top.size, current.size)
     }
 
+    func testCenterKeepsSizeAndMatchesVisibleMidpoint() {
+        let visible = CGRect(x: 0, y: 40, width: 1440, height: 860)
+        let current = CGRect(x: 80, y: 120, width: 400, height: 250)
+        let frame = WindowSnap.centerFrame(of: visible, current: current)
+
+        XCTAssertEqual(frame.size, current.size)
+        XCTAssertEqual(frame.midX, visible.midX, accuracy: 0.5)
+        XCTAssertEqual(frame.midY, visible.midY, accuracy: 0.5)
+        XCTAssertFalse(WindowSnap.Command.center.resizes)
+        XCTAssertEqual(
+            WindowSnap.targetFrame(of: visible, command: .center, current: current),
+            frame
+        )
+    }
+
+    func testCenterClampsOversizedWindowOntoVisible() {
+        // Wider and taller than the canvas: keep size, pin the leading/top edge.
+        let visible = CGRect(x: 0, y: 0, width: 1440, height: 900)
+        let current = CGRect(x: -80, y: -40, width: 1600, height: 1000)
+        let frame = WindowSnap.centerFrame(of: visible, current: current)
+
+        XCTAssertEqual(frame.size, current.size)
+        XCTAssertEqual(frame.minX, 0)
+        XCTAssertEqual(frame.minY, 0)
+        XCTAssertEqual(
+            WindowSnap.targetFrame(of: visible, command: .center, current: current),
+            frame
+        )
+    }
+
+    func testReasonableSizeStillResizesUnlikeCenter() {
+        XCTAssertTrue(WindowSnap.Command.reasonableSize.resizes)
+        XCTAssertFalse(WindowSnap.Command.center.resizes)
+    }
+
     func testReasonableSizeIsSixtyPercentCenteredCapped() {
         // Typical laptop visible frame — 60% fits under the 1025×900 cap.
         let visible = CGRect(x: 0, y: 40, width: 1440, height: 860)
@@ -218,5 +253,9 @@ final class WindowSnapTests: XCTestCase {
         XCTAssertEqual(AppItem.reasonableSize.kind, .reasonableSize)
         XCTAssertEqual(AppItem.reasonableSize.name, "Reasonable Size")
         XCTAssertTrue(AppItem.reasonableSize.aliases.contains("rs"))
+        XCTAssertEqual(AppItem.center.kind, .center)
+        XCTAssertEqual(AppItem.center.name, "Center")
+        XCTAssertEqual(AppItem.resetLauncherPosition.kind, .resetLauncherPosition)
+        XCTAssertEqual(AppItem.resetLauncherPosition.name, "Reset Launcher Position")
     }
 }

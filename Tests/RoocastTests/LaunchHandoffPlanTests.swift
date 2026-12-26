@@ -31,12 +31,12 @@ final class LaunchHandoffPlanTests: XCTestCase {
     }
 
     func testFolderPlanDismissesBeforeOpen() {
-        let plan = LaunchHandoffPlan.forFolder(path: "/Users/nate/Downloads")
+        let plan = LaunchHandoffPlan.forFolder(path: "/Users/test/Downloads")
         XCTAssertEqual(
             plan.steps,
             [
                 .dismissPanel,
-                .openFolder(path: "/Users/nate/Downloads"),
+                .openFolder(path: "/Users/test/Downloads"),
             ]
         )
     }
