@@ -59,13 +59,52 @@ The cask sets `auto_updates true` so Homebrew does not fight the **in-app** inst
 
 ## Full release checklist
 
-1. Bump `Sources/Roocast/Version.swift`
-2. Ensure `Scripts/identity.env` is filled (gitignored)
-3. `./Scripts/release.sh` (produces DMG, sha256, signed `feed.json` fragment)
-4. Upload DMG (+ sha256) to R2 bucket `roocast-releases`
-5. Bump `version` + `sha256` in `homebrew-roocast` `Casks/roocast.rb` → push (keep cask `url` on the R2 public host; homepage → this GitHub repo; keep `auto_updates true`)
-6. Bump product site — `index.html` / `script.js` **and** `roocast/latest.json` with **all** fields: `version`, `dmg_url`, `sha256`, `ed25519`, `released` (copy from `dist/Roocast-$VERSION.feed.json`)
-7. Smoke `brew fetch --cask b0yu-li/roocast/roocast`
+1. Leak-audit the public tree (below). Do not ship until it is clean.
+2. Bump `Sources/Roocast/Version.swift` (semver + monotonic `build`) and the matching `AppVersion` test.
+3. `swift test` — then commit and push `main`.
+4. Ensure `Scripts/identity.env` is filled (gitignored).
+5. `./Scripts/release.sh` (produces DMG, sha256, signed `feed.json` fragment).
+6. Upload DMG (+ sha256) to R2 bucket `roocast-releases`.
+7. Bump `version` + `sha256` in `homebrew-roocast` `Casks/roocast.rb` → push (keep cask `url` on the R2 public host; homepage → this GitHub repo; keep `auto_updates true`).
+8. Bump the product site — landing version / download URL **and** the update feed with **all** fields: `version`, `dmg_url`, `sha256`, `ed25519`, `released` (copy from `dist/Roocast-$VERSION.feed.json`). Operator URLs live in gitignored `docs/DISTRIBUTION.private.md`.
+9. Smoke `brew fetch --cask b0yu-li/roocast/roocast` and confirm the downloaded DMG sha256.
+
+If GitHub, Apple, or Cloudflare requests time out, follow **Network** below before changing remotes or skipping steps.
+
+## Leak audit (before every public release)
+
+The public tree must stay free of personal paths and shipping identity. Packaging secrets stay in gitignored files only.
+
+```bash
+# Tracked files must not contain a real home directory or maintainer checkout path.
+git grep -nE '/Users/[^/[:space:]]+' -- ':!docs/DISTRIBUTION.private.md'
+# Fail on any home path other than the /Users/test fixture prefix.
+
+# Private operator files must stay untracked.
+git check-ignore -v docs/DISTRIBUTION.private.md Scripts/identity.env
+git ls-files docs/DISTRIBUTION.private.md Scripts/identity.env .update-keys
+
+# Public docs / tap must not gain product-site hostnames, Team ID, bundle id,
+# account emails, or update private keys. Compare against identity.env.example
+# (`example.com`) and AGENTS.md rule 11.
+```
+
+Also scan the notarized app binary after `release.sh` (`strings` on `Contents/MacOS/Roocast`) for checkout paths. `release.sh` already `strip -xS` the release binary for that reason.
+
+Allowed in public docs: GitHub org/repo, Homebrew tap, MIT copyright. Not allowed: product-site hostnames, Cloudflare account ids, notary key ids, `/Users/<maintainer>/…`.
+
+## Network
+
+Release traffic is GitHub SSH, Apple notary, and Cloudflare (`wrangler` / R2 / Pages). Retry a failed request first.
+
+The maintainer Mac has a local proxy for when the direct path is broken. Endpoints and the exact fallback commands live only in gitignored `docs/DISTRIBUTION.private.md`. Do not commit proxy URLs, and do not disable SSH host-key checking.
+
+Notes that matter in practice:
+
+- Login shells may export proxy variables; agent / non-login shells often do not.
+- `curl` can use SOCKS or HTTP proxy env. `git` / `ssh` ignore `ALL_PROXY` and need an SSH `ProxyCommand` when port 22 hangs.
+- Node / `wrangler` do **not** reliably honor SOCKS `ALL_PROXY`. Use the local HTTP proxy env from the private notes.
+- Prefer retrying GitHub SSH; if it keeps failing, use the private-notes SSH proxy or GitHub SSH over port 443 with `HostKeyAlias=github.com`.
 
 ## In-app updates
 

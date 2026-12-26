@@ -201,7 +201,7 @@ brew tap b0yu-li/roocast && brew trust b0yu-li/roocast && brew install --cask ro
 
 ### Shipping (agents)
 
-Before changing distribution, read **`docs/DISTRIBUTION.md`**. Release loop: `Scripts/release.sh` → R2 upload → bump `~/projects/homebrew-roocast` cask → product-site deploy (see gitignored `docs/DISTRIBUTION.private.md`). **Never** put product-site hostnames in GitHub-facing docs or the Homebrew tap — site may link to GitHub, not the reverse. Never commit notary keys or account emails.
+Before changing distribution, read **`docs/DISTRIBUTION.md`**. Release loop: leak-audit the public tree → bump semver/build → `Scripts/release.sh` → R2 upload → bump `~/projects/homebrew-roocast` cask → product-site deploy (see gitignored `docs/DISTRIBUTION.private.md`). If GitHub / Apple / Cloudflare time out, use the maintainer-machine proxy in the private notes. **Never** put product-site hostnames, proxy URLs, or shipping secrets in GitHub-facing docs or the Homebrew tap — site may link to GitHub, not the reverse. Never commit notary keys or account emails.
 
 ---
 
