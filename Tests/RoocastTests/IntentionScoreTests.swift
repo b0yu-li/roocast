@@ -131,6 +131,40 @@ final class IntentionScoreTests: XCTestCase {
         )
     }
 
+    /// S001 AC3 — matching the `.app` name keeps exact/prefix primary-name strength.
+    func testAC3_AppFileNameKeepsPrimaryNameRankingStrength() {
+        let renamed = AppItem.stub(name: "Grok Build", path: "/Applications/Cursor.app")
+        let cursorNamed = AppItem.stub(name: "Cursor", path: "/Applications/CursorNamed.app")
+
+        for query in ["c", "cur", "cursor"] {
+            XCTAssertEqual(
+                IntentionScore.score(query: query, app: renamed),
+                IntentionScore.score(query: query, app: cursorNamed),
+                "Query \(query) must keep primary-name strength for the .app name"
+            )
+        }
+
+        XCTAssertEqual(IntentionScore.score(query: "cursor", app: renamed), 100_000)
+        XCTAssertGreaterThan(
+            IntentionScore.score(query: "cur", app: renamed),
+            70_000,
+            "`.app` prefix must beat a secondary word-prefix alias score"
+        )
+    }
+
+    /// S001 AC5 — identical display and `.app` names keep today’s single-name score.
+    func testAC5_SameDisplayAndFileNameKeepsSingleNameScore() {
+        let notes = AppItem.stub(name: "Notes", path: "/Applications/Notes.app")
+        XCTAssertEqual(
+            IntentionScore.score(query: "no", app: notes),
+            IntentionScore.score(query: "no", name: "Notes", searchText: "Notes")
+        )
+        XCTAssertEqual(
+            IntentionScore.score(query: "notes", app: notes),
+            IntentionScore.score(query: "notes", name: "Notes", searchText: "Notes")
+        )
+    }
+
     func testSwitchScoreExcludesSelfLauncher() {
         let selfPath = "/Applications/Roocast.app"
         let selfApp = AppItem.stub(name: "Roocast", path: selfPath, isRunning: true)

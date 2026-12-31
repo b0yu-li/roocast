@@ -633,4 +633,34 @@ final class AppSearchTests: XCTestCase {
         let darkPhrase = AppSearch.results(query: "toggle dark mode", apps: [], folders: [])
         XCTAssertEqual(darkPhrase.first?.kind, .toggleAppearance)
     }
+
+    /// S001 AC1 — either the display name or the `.app` name returns the renamed app.
+    func testAC1_EitherDisplayOrAppNameReturnsRenamedApp() {
+        let grokBuild = AppItem.stub(name: "Grok Build", path: "/Applications/Cursor.app")
+        let apps = [grokBuild, AppItem.stub(name: "Notes")]
+
+        for query in ["grok", "cursor"] {
+            let results = AppSearch.results(query: query, apps: apps, folders: [])
+            XCTAssertTrue(
+                results.contains { $0.path == grokBuild.path },
+                "Query \(query) must return the renamed app"
+            )
+        }
+    }
+
+    /// S001 AC2 — `grok`, `grok build`, `cur`, and `cursor` all return Grok Build.
+    func testAC2_GrokBuildQueriesReturnRenamedApp() {
+        let grokBuild = AppItem.stub(name: "Grok Build", path: "/Applications/Cursor.app")
+        let apps = [grokBuild, AppItem.stub(name: "Notes")]
+
+        for query in ["grok", "grok build", "cur", "cursor"] {
+            let results = AppSearch.results(query: query, apps: apps, folders: [])
+            XCTAssertEqual(
+                results.first { $0.kind == .app }?.path,
+                grokBuild.path,
+                "Query \(query) must return Grok Build"
+            )
+            XCTAssertEqual(results.first { $0.kind == .app }?.name, "Grok Build")
+        }
+    }
 }

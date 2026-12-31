@@ -44,7 +44,12 @@ struct AppItem: Identifiable, Hashable {
     init(url: URL, isRunning: Bool = false, profile: String? = nil) {
         // Stable across reindex — random UUIDs made ForEach tear down every row on summon.
         self.id = Self.stableID(path: url.path, profile: profile)
-        self.name = url.deletingPathExtension().lastPathComponent
+        let fileName = AppBundleName.fileName(from: url.path)
+        let localizedName = FileManager.default.displayName(atPath: url.path)
+        self.name = AppBundleName.resolvedDisplayName(
+            fileName: fileName,
+            localizedName: localizedName
+        )
         self.path = url.path
         self.icon = NSWorkspace.shared.icon(forFile: url.path)
         self.icon?.size = NSSize(width: 32, height: 32)
@@ -632,9 +637,21 @@ struct AppItem: Identifiable, Hashable {
         )
     }
 
-    /// Searchable text includes profile name and folder aliases.
+    /// `.app` filename stem for app rows (`Cursor` for `Cursor.app`). Nil for commands.
+    var appFileName: String? {
+        guard kind == .app else { return nil }
+        let stem = AppBundleName.fileName(from: path)
+        return stem.isEmpty ? nil : stem
+    }
+
+    /// Searchable text includes the `.app` name when it differs from the display
+    /// name, plus profile name and folder aliases.
     var searchText: String {
         var parts = [name]
+        if let appFileName,
+           appFileName.caseInsensitiveCompare(name) != .orderedSame {
+            parts.append(appFileName)
+        }
         if let profile {
             parts.append(profile)
         }

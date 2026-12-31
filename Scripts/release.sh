@@ -194,7 +194,7 @@ if [ -z "${UPDATE_DMG_BASE}" ]; then
 fi
 DMG_URL_DEFAULT="${UPDATE_DMG_BASE%/}/${DMG_NAME}"
 
-# Ed25519 feed signature (private key never in git — see docs/DISTRIBUTION.private.md).
+# Ed25519 feed signature (private key never in git).
 UPDATE_KEY_CANDIDATES=(
     "${ROOCAST_UPDATE_ED25519_KEY:-}"
     "${HOME}/Library/Application Support/Roocast/notary/update-ed25519-private.pem"

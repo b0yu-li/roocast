@@ -24,8 +24,11 @@ struct SetupView: View {
     let mode: SetupMode
     @State var hotKey: LauncherHotKey
     @State var openAtLogin: Bool
+    @State var timeExpanderEnabled: Bool
+    @State var timeExpanderFormat: TimeExpanderFormat
     /// `(hotKey, openAtLogin, finishOnboarding) -> error message`
     let onApply: (LauncherHotKey, Bool, Bool) -> String?
+    let onTimeExpanderChange: (Bool, TimeExpanderFormat) -> Void
     let onFinished: () -> Void
     let onCancel: () -> Void
 
@@ -33,34 +36,34 @@ struct SetupView: View {
     @FocusState private var keyboardActive: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(mode == .onboarding ? "Set up Roocast" : "Settings")
-                    .font(.system(size: 18, weight: .semibold))
-                Text(mode == .onboarding
-                    ? "Choose a shortcut. ⌘Space turns Spotlight’s shortcut off."
-                    : "Changes apply immediately.")
+        VStack(alignment: .leading, spacing: 18) {
+            if let subtitle = SetupChrome.subtitle(for: mode) {
+                Text(subtitle)
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            VStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: 8) {
                 ForEach(LauncherHotKey.allCases, id: \.self) { choice in
                     shortcutRow(choice)
                 }
             }
 
-            Toggle(isOn: openAtLoginBinding) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Open at login")
-                        .font(.system(size: 13, weight: .medium))
-                    Text("Roocast stays hidden until you press the shortcut.")
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
+            switchRow(title: SetupChrome.openAtLoginTitle, isOn: openAtLoginBinding)
+
+            if TimeExpanderSettings.showsToggle(mode: mode) {
+                switchRow(title: SetupChrome.timeExpanderTitle, isOn: timeExpanderEnabledBinding)
+
+                if TimeExpanderSettings.showsFormatPicker(enabled: timeExpanderEnabled) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        ForEach(TimeExpanderFormat.allCases, id: \.self) { choice in
+                            formatRow(choice)
+                        }
+                    }
+                    .padding(.leading, 2)
                 }
             }
-            .toggleStyle(.switch)
 
             if let errorMessage {
                 Text(errorMessage)
@@ -69,22 +72,22 @@ struct SetupView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            HStack {
-                Spacer()
-                Button(mode == .onboarding ? "Continue" : "Done") {
-                    if mode == .onboarding {
+            if let primaryTitle = SetupChrome.primaryButtonTitle(for: mode) {
+                HStack {
+                    Spacer()
+                    Button(primaryTitle) {
                         submit()
-                    } else {
-                        onFinished()
                     }
+                    .keyboardShortcut(.defaultAction)
+                    .buttonStyle(.borderedProminent)
                 }
-                .keyboardShortcut(.defaultAction)
-                .buttonStyle(.borderedProminent)
             }
         }
         .padding(20)
         .frame(width: 420)
+        // Keep keyboard control without painting a focus ring around the whole form.
         .focusable()
+        .focusEffectDisabled()
         .focused($keyboardActive)
         .onAppear { keyboardActive = true }
         .onKeyPress(.upArrow) {
@@ -99,6 +102,22 @@ struct SetupView: View {
             onCancel()
             return .handled
         }
+        .onKeyPress(.return) {
+            finishFromKeyboard()
+            return .handled
+        }
+    }
+
+    private func switchRow(title: String, isOn: Binding<Bool>) -> some View {
+        HStack(alignment: .center, spacing: 12) {
+            Text(title)
+                .font(.system(size: 13))
+            Spacer(minLength: 12)
+            Toggle(title, isOn: isOn)
+                .labelsHidden()
+                .toggleStyle(.switch)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func shortcutRow(_ choice: LauncherHotKey) -> some View {
@@ -106,28 +125,67 @@ struct SetupView: View {
         return Button {
             select(choice)
         } label: {
-            HStack(spacing: 10) {
-                Image(systemName: selected ? "largecircle.fill.circle" : "circle")
-                    .foregroundStyle(selected ? Color.accentColor : .secondary)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(choice.title)
-                        .font(.system(size: 13, weight: .medium))
+            HStack(spacing: 8) {
+                radioMark(selected: selected)
+                Text(choice.title)
+                    .font(.system(size: 13))
+                if SetupChrome.showsShortcutDetail {
                     Text(choice.detail)
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(selected ? Color.accentColor.opacity(0.14) : Color.primary.opacity(0.04))
-            )
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private func formatRow(_ choice: TimeExpanderFormat) -> some View {
+        let selected = timeExpanderFormat == choice
+        return Button {
+            selectFormat(choice)
+        } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                radioMark(selected: selected)
+                Text(choice.title)
+                    .font(.system(size: 13))
+                Text(choice.example())
+                    .font(.system(size: 12, design: .monospaced))
+                    .foregroundStyle(.secondary)
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityLabel("\(choice.title), \(choice.example())")
+    }
+
+    private func radioMark(selected: Bool) -> some View {
+        Image(systemName: selected ? "largecircle.fill.circle" : "circle")
+            .font(.system(size: 13))
+            .foregroundStyle(selected ? Color.accentColor : .secondary)
+            .frame(width: 16, alignment: .center)
+    }
+
+    private var timeExpanderEnabledBinding: Binding<Bool> {
+        Binding(
+            get: { timeExpanderEnabled },
+            set: { newValue in
+                timeExpanderEnabled = newValue
+                onTimeExpanderChange(newValue, timeExpanderFormat)
+            }
+        )
+    }
+
+    private func selectFormat(_ next: TimeExpanderFormat) {
+        guard next != timeExpanderFormat else { return }
+        timeExpanderFormat = next
+        onTimeExpanderChange(timeExpanderEnabled, next)
     }
 
     private var openAtLoginBinding: Binding<Bool> {
@@ -161,10 +219,16 @@ struct SetupView: View {
     }
 
     private func move(_ delta: Int) {
-        let all = Array(LauncherHotKey.allCases)
-        guard let index = all.firstIndex(of: hotKey) else { return }
-        let nextIndex = min(max(0, index + delta), all.count - 1)
-        select(all[nextIndex])
+        select(SetupChrome.movedHotKey(hotKey, delta: delta))
+    }
+
+    private func finishFromKeyboard() {
+        guard SetupChrome.returnFinishes(mode: mode) else { return }
+        if mode == .onboarding {
+            submit()
+        } else {
+            onFinished()
+        }
     }
 
     private func submit() {
@@ -180,12 +244,16 @@ struct SetupView: View {
 @MainActor
 final class SetupWindowController: NSObject, NSWindowDelegate {
     private var window: NSWindow?
+    private var hosting: NSHostingController<SetupView>?
 
     func show(
         mode: SetupMode,
         hotKey: LauncherHotKey,
         openAtLogin: Bool,
+        timeExpanderEnabled: Bool,
+        timeExpanderFormat: TimeExpanderFormat,
         onApply: @escaping (LauncherHotKey, Bool, Bool) -> String?,
+        onTimeExpanderChange: @escaping (Bool, TimeExpanderFormat) -> Void,
         onFinished: @escaping () -> Void
     ) {
         if let existing = window {
@@ -197,7 +265,15 @@ final class SetupWindowController: NSObject, NSWindowDelegate {
             mode: mode,
             hotKey: hotKey,
             openAtLogin: openAtLogin,
+            timeExpanderEnabled: timeExpanderEnabled,
+            timeExpanderFormat: timeExpanderFormat,
             onApply: onApply,
+            onTimeExpanderChange: { [weak self] enabled, format in
+                onTimeExpanderChange(enabled, format)
+                DispatchQueue.main.async {
+                    self?.fitWindow()
+                }
+            },
             onFinished: { [weak self] in
                 self?.close()
                 onFinished()
@@ -214,18 +290,15 @@ final class SetupWindowController: NSObject, NSWindowDelegate {
             defer: false
         )
         window.contentViewController = hosting
-        window.title = mode == .onboarding ? "Set up Roocast" : "Settings"
+        window.title = SetupChrome.windowTitle(for: mode)
         window.isReleasedWhenClosed = false
         window.level = .floating
         window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         window.delegate = self
-        hosting.view.layoutSubtreeIfNeeded()
-        let fitted = hosting.view.fittingSize
-        if fitted.height > 1 {
-            window.setContentSize(NSSize(width: 420, height: fitted.height))
-        }
-        window.center()
+        self.hosting = hosting
         self.window = window
+        fitWindow()
+        window.center()
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
     }
@@ -236,5 +309,15 @@ final class SetupWindowController: NSObject, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) {
         window = nil
+        hosting = nil
+    }
+
+    private func fitWindow() {
+        guard let window, let hosting else { return }
+        hosting.view.layoutSubtreeIfNeeded()
+        let fitted = hosting.view.fittingSize
+        if fitted.height > 1 {
+            window.setContentSize(NSSize(width: 420, height: fitted.height))
+        }
     }
 }

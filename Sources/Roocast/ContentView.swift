@@ -57,6 +57,15 @@ struct ContentView: View {
         48 + CGFloat(menuModel.actions.count) * 30
     }
 
+    private var selectedItem: AppItem? {
+        guard navigationState.selectedIndex < filteredApps.count else { return nil }
+        return filteredApps[navigationState.selectedIndex]
+    }
+
+    private var footerPrimaryTitle: String {
+        CalculatorCopy.footerTitle(for: selectedItem)
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             searchHeader
@@ -252,7 +261,7 @@ struct ContentView: View {
                     .monospacedDigit()
                 Spacer(minLength: 8)
                 HStack(spacing: 6) {
-                    Text("Open")
+                    Text(footerPrimaryTitle)
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(.secondary)
                     KeyboardKeycap(label: "↵")
@@ -285,7 +294,7 @@ struct ContentView: View {
         }
         .frame(height: LauncherLayout.footerHeight)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Open, Return. Settings, Command comma. Actions, Command K.")
+        .accessibilityLabel("\(footerPrimaryTitle), Return. Settings, Command comma. Actions, Command K.")
     }
 
     /// The actions menu, anchored below the selected row (above if it would
@@ -333,7 +342,7 @@ struct ContentView: View {
         menuModel.onPerform = { [self] action in
             guard let item = menuModel.anchoredItem else { return }
             switch action {
-            case .open:
+            case .open, .copy:
                 menuModel.close()
                 if let index = filteredApps.firstIndex(where: { $0.id == item.id }) {
                     navigationState.selectedIndex = index
@@ -374,12 +383,14 @@ struct ContentView: View {
 
         let app = filteredApps[navigationState.selectedIndex]
 
-        if case .calculator(let copyText) = app.kind {
+        if let plan = CalculatorCopy.returnPlan(for: app) {
             recordUsage(for: app)
             NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(copyText, forType: .string)
+            NSPasteboard.general.setString(plan.pasteboardText, forType: .string)
             searchSession.clear()
-            onDismiss(false)
+            if plan.dismissesLauncher {
+                onDismiss(false)
+            }
             return
         }
 

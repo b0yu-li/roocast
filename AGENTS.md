@@ -117,7 +117,7 @@ Replace Raycast with a **native macOS app** that delivers instant responsiveness
 8. **Dark Mode and Light Mode are both first-class.** Test both. Always.
 9. **Keyboard-first design.** Every action reachable without a mouse. This is a launcher, after all.
 10. **When in doubt, do less.** Remove features before adding optimizations.
-11. **No shipping identity in committed source.** Bundle id, Apple Team ID, product-site hostnames, update Ed25519 public/private keys, and similar packaging secrets belong in gitignored `Scripts/identity.env` / `docs/DISTRIBUTION.private.md` and are stamped into Info.plist at package time (`release.sh` / `dev-install.sh`). Do **not** hardcode them in Swift, committed scripts, tests (use `example.com` / ephemeral keys), or public docs. Agents must not reintroduce scrubbed values into the public tree.
+11. **No shipping identity in committed source.** Bundle id, Apple Team ID, product-site hostnames, update Ed25519 public/private keys, and similar packaging secrets belong in gitignored `Scripts/identity.env` and maintainer-local notes outside this public tree. They are stamped into Info.plist at package time (`release.sh` / `dev-install.sh`). Do **not** hardcode them in Swift, committed scripts, tests (use `example.com` / ephemeral keys), or public docs. Agents must not reintroduce scrubbed values into the public tree.
 12. **Concrete ACs before code; TDD for the behavior.** For non-trivial UX/behavior work: (a) write explicit acceptance criteria and lock them with the user when ambiguous; (b) extract pure, testable rules (layout math, parse, scoring, drag geometry) and write failing tests that encode those ACs; (c) implement until green; (d) only then wire AppKit/SwiftUI. Do **not** jump straight to panel/view tweaks when the rule can live in a pure module. If ACs are missing, ask — do not invent and ship silently. Details and pyramid: [`docs/TESTING.md`](docs/TESTING.md).
 
 ---
@@ -126,11 +126,11 @@ Replace Raycast with a **native macOS app** that delivers instant responsiveness
 
 - **Launcher** — ⌘Space or ⌥Space summons app/folder search (global hotkey; setup can give ⌘Space to Roocast and turn Spotlight’s shortcut off). Optional open at login. Settings: ⌘, while the launcher or clipboard panel is key. `reset launcher position` puts the panel back on its default centered, near-top origin. On-device frecent + recent query terms steer ranking (Smart Ranking); still no phone-home telemetry.
 - **Clipboard history** — ⌘Esc summons recent pasteboard items (global hotkey, same process). Text + images (Finder image files as path pointers — not copied into Application Support; inline PNG/TIFF → owned PNG blobs; paste publishes fileURL, not image bytes); list + preview split pane; no OCR / non-image file gallery yet.
-- **Calculator (math)** — type an expression (`2+2`, `sqrt(9)`, `10% of 50`); a lead result row appears; Enter copies the answer. Tinycast-inspired, math-only (no units/currency/history yet).
+- **Calculator (math)** — type an expression (`2+2`, `sqrt(9)`, `10% of 50`); a lead result row appears; Enter copies the plain answer. Footer and ⌘K say Copy on that row. Tinycast-inspired, math-only (no units/currency/history yet).
 - **Countdown (ad-hoc)** — type `tim` + Tab to lock `timer` (or `countdown`), then a duration (`2h`); Enter starts a compact floating pill (draggable; overlay × on hover at the top-left corner). One active countdown; Esc does not cancel; sound when done.
 - **Zoxide jump** — type `z <keywords>` (e.g. `z downloads`); best frecent match via the `zoxide` CLI opens in Finder on Enter. Requires `zoxide` on the Mac (Homebrew path resolved explicitly for GUI apps).
 - **Window snap (minimal)** — built-in commands for left / right / top / bottom half, first third / last two thirds, move to top / bottom / left / right (keep size, flush to edge), center (keep size, place on the display midpoint), maximize (fill visible frame in the current Space — not macOS fullscreen) / reasonable size (~60% centered, Tinycast-style). Accessibility. Grow only with deliberate, small additions.
-- **Text expander (PoC)** — system-wide `$time` → `yyyy-MM-dd HH:mm` (Tinycast-style CGEvent tap). Accessibility. No snippet UI / marketplace yet.
+- **Text expander (PoC)** — system-wide `$time` (Tinycast-style CGEvent tap). Settings toggle, on by default. Formats: `yyyy-MM-dd HH:mm`, `yyyy-MM-dd`, or `HH:mm`. Off tears down the listener. Accessibility. No snippet UI / marketplace yet.
 - **App toggle (hyper-like)** — Left Control + key chords from `~/.config/roocast/bindings.toml` show/hide a few apps (e.g. Left Control+T → Ghostty). Swallows the chord. Accessibility. Not a full Hyper key remapper.
 - **Appearance** — type `dark` / `light` / `toggle appearance` to set or flip the system theme. SkyLight (`SLSSetAppearanceThemeNotifying`); no Automation prompt. Does not change the automatic appearance schedule.
 
@@ -201,7 +201,7 @@ brew tap b0yu-li/roocast && brew trust b0yu-li/roocast && brew install --cask ro
 
 ### Shipping (agents)
 
-Before changing distribution, read **`docs/DISTRIBUTION.md`**. Release loop: leak-audit the public tree → bump semver/build → `Scripts/release.sh` → R2 upload → bump `~/projects/homebrew-roocast` cask → product-site deploy (see gitignored `docs/DISTRIBUTION.private.md`). If GitHub / Apple / Cloudflare time out, use the maintainer-machine proxy in the private notes. **Never** put product-site hostnames, proxy URLs, or shipping secrets in GitHub-facing docs or the Homebrew tap — site may link to GitHub, not the reverse. Never commit notary keys or account emails.
+Before changing distribution, read **`docs/DISTRIBUTION.md`**. This public repo covers the app build, leak audit, and `Scripts/release.sh`. A full publish (R2 upload, Homebrew tap bump, product-site deploy, proxy fallbacks) is a maintainer operator loop documented outside this tree. **Never** put product-site hostnames, proxy URLs, or shipping secrets in GitHub-facing docs or the Homebrew tap — site may link to GitHub, not the reverse. Never commit notary keys or account emails.
 
 ---
 

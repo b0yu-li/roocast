@@ -88,7 +88,13 @@ enum IntentionScore {
     /// Typed-query score for an app row. Base name/search match, then boosts for
     /// running apps and profile rows so `"fi"` prefers a running Firefox over idle FindMy.
     nonisolated static func score(query: String, app: AppItem) -> Int {
-        let base = score(query: query, name: app.name, searchText: app.searchText)
+        var base = score(query: query, name: app.name, searchText: app.searchText)
+        // `.app` filename is a second primary name (`Cursor` vs display `Grok Build`).
+        // Score it with the same exact/prefix rules so old queries keep their strength.
+        if let fileName = app.appFileName,
+           fileName.caseInsensitiveCompare(app.name) != .orderedSame {
+            base = max(base, score(query: query, name: fileName, searchText: app.searchText))
+        }
         guard base > 0 else { return 0 }
 
         var result = base

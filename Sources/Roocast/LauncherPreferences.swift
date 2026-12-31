@@ -6,6 +6,9 @@ struct LauncherPreferences: Codable, Equatable {
     var launcherHotKey: LauncherHotKey
     /// Last requested login-item state. The live switch is `SMAppService` status.
     var openAtLogin: Bool
+    /// `$time` expansion. Missing keys in older files stay on.
+    var timeExpanderEnabled: Bool
+    var timeExpanderFormat: TimeExpanderFormat
 
     /// AC6. The setup screen starts here. Nothing is written until Continue.
     static let setupDefaults = LauncherPreferences(
@@ -13,6 +16,33 @@ struct LauncherPreferences: Codable, Equatable {
         launcherHotKey: .commandSpace,
         openAtLogin: true
     )
+
+    init(
+        onboardingCompleted: Bool,
+        launcherHotKey: LauncherHotKey,
+        openAtLogin: Bool,
+        timeExpanderEnabled: Bool = TimeExpanderSettings.defaultEnabled,
+        timeExpanderFormat: TimeExpanderFormat = TimeExpanderSettings.defaultFormat
+    ) {
+        self.onboardingCompleted = onboardingCompleted
+        self.launcherHotKey = launcherHotKey
+        self.openAtLogin = openAtLogin
+        self.timeExpanderEnabled = timeExpanderEnabled
+        self.timeExpanderFormat = timeExpanderFormat
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        onboardingCompleted = try container.decode(Bool.self, forKey: .onboardingCompleted)
+        launcherHotKey = try container.decode(LauncherHotKey.self, forKey: .launcherHotKey)
+        openAtLogin = try container.decode(Bool.self, forKey: .openAtLogin)
+        timeExpanderEnabled = try container.decodeIfPresent(Bool.self, forKey: .timeExpanderEnabled)
+            ?? TimeExpanderSettings.defaultEnabled
+        timeExpanderFormat = try container.decodeIfPresent(
+            TimeExpanderFormat.self,
+            forKey: .timeExpanderFormat
+        ) ?? TimeExpanderSettings.defaultFormat
+    }
 }
 
 /// JSON file `launcher-preferences.json`. Missing or unreadable files use setup defaults.
@@ -38,8 +68,16 @@ final class LauncherPreferencesStore: ObservableObject {
         preferences = LauncherPreferences(
             onboardingCompleted: onboardingCompleted,
             launcherHotKey: hotKey,
-            openAtLogin: openAtLogin
+            openAtLogin: openAtLogin,
+            timeExpanderEnabled: preferences.timeExpanderEnabled,
+            timeExpanderFormat: preferences.timeExpanderFormat
         )
+        persist()
+    }
+
+    func saveTimeExpander(enabled: Bool, format: TimeExpanderFormat) {
+        preferences.timeExpanderEnabled = enabled
+        preferences.timeExpanderFormat = format
         persist()
     }
 

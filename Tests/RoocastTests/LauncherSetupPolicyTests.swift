@@ -125,6 +125,39 @@ final class LauncherPreferencesStoreTests: XCTestCase {
         XCTAssertFalse(loaded.onboardingCompleted)
         XCTAssertEqual(loaded.launcherHotKey, .commandSpace)
         XCTAssertTrue(loaded.openAtLogin)
+        XCTAssertTrue(loaded.timeExpanderEnabled)
+        XCTAssertEqual(loaded.timeExpanderFormat, .dateTime)
+    }
+
+    /// S003 AC6 — toggle and format survive a save / reload.
+    func testAC6_TimeExpanderPrefsRoundTrip() {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("roocast-prefs-expander-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let store = LauncherPreferencesStore(fileURL: url)
+        store.save(hotKey: .commandSpace, openAtLogin: true, onboardingCompleted: true)
+        store.saveTimeExpander(enabled: false, format: .time)
+        let loaded = LauncherPreferencesStore.load(from: url)
+        XCTAssertTrue(loaded.onboardingCompleted)
+        XCTAssertFalse(loaded.timeExpanderEnabled)
+        XCTAssertEqual(loaded.timeExpanderFormat, .time)
+    }
+
+    /// S003 AC6 — a preferences file from before this story still loads, expander on.
+    func testAC6_LegacyPrefsDefaultExpanderOn() throws {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("roocast-prefs-legacy-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let legacy = """
+        {"onboardingCompleted":true,"launcherHotKey":"commandSpace","openAtLogin":false}
+        """
+        try legacy.data(using: .utf8)!.write(to: url)
+        let loaded = LauncherPreferencesStore.load(from: url)
+        XCTAssertTrue(loaded.onboardingCompleted)
+        XCTAssertEqual(loaded.launcherHotKey, .commandSpace)
+        XCTAssertFalse(loaded.openAtLogin)
+        XCTAssertTrue(loaded.timeExpanderEnabled)
+        XCTAssertEqual(loaded.timeExpanderFormat, .dateTime)
     }
 
     func testSaveRoundTrip() {

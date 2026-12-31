@@ -3,27 +3,35 @@ import Carbon.HIToolbox
 
 /// PoC text expander (Tinycast-style): listen-only CGEvent tap + keyword buffer.
 ///
-/// Built-in: typing `$time` expands to `yyyy-MM-dd HH:mm` (e.g. `2026-10-21 13:50`).
+/// Built-in: typing `$time` expands using the format chosen in Settings.
 /// Needs Accessibility (same grant as clipboard ⌘V / window snap).
 enum TextExpanderSnippets {
     /// Trigger typed by the user (case-insensitive match).
     static let timeKeyword = "$time"
 
-    /// `2026-10-21 13:50` — local datetime without seconds.
-    static func formattedTime(_ date: Date = Date(), calendar: Calendar = .current) -> String {
+    /// Local timestamp without seconds. Default shape is `yyyy-MM-dd HH:mm`.
+    static func formattedTime(
+        _ date: Date = Date(),
+        calendar: Calendar = .current,
+        format: TimeExpanderFormat = .dateTime
+    ) -> String {
         var calendar = calendar
         calendar.locale = Locale(identifier: "en_US_POSIX")
         let formatter = DateFormatter()
         formatter.calendar = calendar
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = calendar.timeZone
-        formatter.dateFormat = "yyyy-MM-dd HH:mm"
+        formatter.dateFormat = format.dateFormat
         return formatter.string(from: date)
     }
 
-    static func expansion(forKeyword keyword: String, now: Date = Date()) -> String? {
+    static func expansion(
+        forKeyword keyword: String,
+        now: Date = Date(),
+        format: TimeExpanderFormat = .dateTime
+    ) -> String? {
         if keyword.lowercased() == timeKeyword {
-            return formattedTime(now)
+            return formattedTime(now, format: format)
         }
         return nil
     }
@@ -52,12 +60,15 @@ struct TextExpanderPolicy: Sendable {
 
     private let keyword: String
     private let nowProvider: @Sendable () -> Date
+    var format: TimeExpanderFormat
 
     init(
         keyword: String = TextExpanderSnippets.timeKeyword,
+        format: TimeExpanderFormat = .dateTime,
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.keyword = keyword.lowercased()
+        self.format = format
         self.nowProvider = now
     }
 
@@ -89,7 +100,11 @@ struct TextExpanderPolicy: Sendable {
         let normalized = buffer.lowercased()
         guard normalized.hasSuffix(keyword) else { return nil }
         let deletionCount = keyword.count
-        guard let expansion = TextExpanderSnippets.expansion(forKeyword: keyword, now: now) else {
+        guard let expansion = TextExpanderSnippets.expansion(
+            forKeyword: keyword,
+            now: now,
+            format: format
+        ) else {
             reset()
             return nil
         }
@@ -183,6 +198,14 @@ final class TextExpander {
     private var appObserver: NSObjectProtocol?
     private var isExpanding = false
     private var loggedTapFailure = false
+
+    var format: TimeExpanderFormat {
+        get { policy.format }
+        set { policy.format = newValue }
+    }
+
+    /// True while the CGEvent tap is installed.
+    var isListening: Bool { tapPort != nil }
 
     func start() {
         guard tapPort == nil else { return }

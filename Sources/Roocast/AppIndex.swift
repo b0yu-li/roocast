@@ -49,7 +49,10 @@ final class AppIndex: ObservableObject {
     private func publishApps(_ found: [AppItem]) {
         if apps.count == found.count,
            zip(apps, found).allSatisfy({
-               $0.id == $1.id && $0.isRunning == $1.isRunning && $0.profile == $1.profile
+               $0.id == $1.id
+                && $0.isRunning == $1.isRunning
+                && $0.profile == $1.profile
+                && $0.name == $1.name
            }) {
             return
         }

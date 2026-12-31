@@ -15,7 +15,7 @@ DerivedData/
 # Local task backlog (session notes, future work) — never commit
 /.backlog/
 
-# Maintainer-only ops notes (Team ID, notary paths, CF account)
+# Do not recreate maintainer ops notes in this public tree
 /docs/DISTRIBUTION.private.md
 
 # Official bundle id / feed URLs / update public key for packaging (never commit)

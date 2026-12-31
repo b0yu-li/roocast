@@ -47,6 +47,38 @@ final class AppLauncherTests: XCTestCase {
         XCTAssertEqual(item.searchText, "Notes")
     }
 
+    /// S001 AC4 — live Cursor.app is labeled with the macOS display name.
+    func testAC4_IndexedCursorAppUsesGrokBuildDisplayName() throws {
+        let path = "/Applications/Cursor.app"
+        try XCTSkipIf(
+            !FileManager.default.fileExists(atPath: path),
+            "No Cursor.app in /Applications on this machine"
+        )
+        let displayName = FileManager.default.displayName(atPath: path)
+        try XCTSkipIf(
+            displayName.localizedCaseInsensitiveCompare("Grok Build") != .orderedSame
+                && displayName.localizedCaseInsensitiveCompare("Grok Build.app") != .orderedSame,
+            "Cursor.app display name is \(displayName), not Grok Build"
+        )
+
+        let item = AppItem(url: URL(fileURLWithPath: path))
+        XCTAssertEqual(item.name, "Grok Build")
+        XCTAssertTrue(item.searchText.localizedCaseInsensitiveContains("Grok Build"))
+        XCTAssertTrue(item.searchText.localizedCaseInsensitiveContains("Cursor"))
+    }
+
+    /// S001 AC5 — Safari’s display name and `.app` name still match.
+    func testAC5_SafariKeepsMatchingDisplayAndFileName() throws {
+        let path = "/Applications/Safari.app"
+        try XCTSkipIf(
+            !FileManager.default.fileExists(atPath: path),
+            "No Safari.app in /Applications on this machine"
+        )
+        let item = AppItem(url: URL(fileURLWithPath: path))
+        XCTAssertEqual(item.name, "Safari")
+        XCTAssertEqual(item.searchText, "Safari")
+    }
+
     // MARK: - Quit command (via AppIndex facade)
 
     func testQuitCommandMatchesPrefixes() {

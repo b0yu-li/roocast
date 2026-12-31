@@ -34,9 +34,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             reconcileLoginItem()
         }
         clipboardStore.startMonitoring()
-        let expander = TextExpander()
-        expander.start()
-        textExpander = expander
+        reconcileTextExpander()
         let toggles = AppToggleMonitor()
         toggles.start()
         appToggleMonitor = toggles
@@ -89,12 +87,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             mode: mode,
             hotKey: prefs.launcherHotKey,
             openAtLogin: openAtLogin,
+            timeExpanderEnabled: prefs.timeExpanderEnabled,
+            timeExpanderFormat: prefs.timeExpanderFormat,
             onApply: { [weak self] hotKey, openAtLogin, finishOnboarding in
                 self?.applySetup(
                     hotKey: hotKey,
                     openAtLogin: openAtLogin,
                     finishOnboarding: finishOnboarding
                 ) ?? SetupFailure.loginItem
+            },
+            onTimeExpanderChange: { [weak self] enabled, format in
+                self?.applyTimeExpander(enabled: enabled, format: format)
             },
             onFinished: { [weak self] in
                 guard mode == .onboarding else { return }
@@ -135,6 +138,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             onboardingCompleted: completed
         )
         return nil
+    }
+
+    private func applyTimeExpander(enabled: Bool, format: TimeExpanderFormat) {
+        preferencesStore.saveTimeExpander(enabled: enabled, format: format)
+        reconcileTextExpander()
+    }
+
+    /// Start the expander tap only while `$time` is on. Off tears the listener down.
+    private func reconcileTextExpander() {
+        let prefs = preferencesStore.preferences
+        guard TimeExpanderSettings.shouldListen(enabled: prefs.timeExpanderEnabled) else {
+            textExpander?.stop()
+            textExpander = nil
+            return
+        }
+        let expander = textExpander ?? TextExpander()
+        expander.format = prefs.timeExpanderFormat
+        expander.start()
+        textExpander = expander
     }
 
     private func restoreSpotlight(_ snapshot: SymbolicHotKey?) {

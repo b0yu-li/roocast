@@ -8,12 +8,14 @@ enum LauncherMenuLayout {
 /// One entry in the launcher row's actions menu (⌘K).
 enum LauncherMenuAction: Equatable {
     case open
+    case copy
     case decreaseRanking
     case resetRanking
 
     var title: String {
         switch self {
         case .open: return "Open"
+        case .copy: return "Copy"
         case .decreaseRanking: return "Decrease Ranking"
         case .resetRanking: return "Reset Ranking"
         }
@@ -22,6 +24,7 @@ enum LauncherMenuAction: Equatable {
     var systemImage: String {
         switch self {
         case .open: return "arrow.up.forward.app"
+        case .copy: return "doc.on.doc"
         case .decreaseRanking: return "arrow.down"
         case .resetRanking: return "arrow.counterclockwise"
         }
@@ -48,10 +51,16 @@ final class LauncherActionsModel: ObservableObject {
     var onPerform: ((LauncherMenuAction) -> Void)?
     var onToggle: (() -> Void)?
 
-    /// Actions shown for the current anchor — Open always; Decrease or Reset.
+    /// Actions shown for the current anchor — Copy for a calculator result, otherwise Open.
     var actions: [LauncherMenuAction] {
-        var list: [LauncherMenuAction] = [.open]
-        if anchoredIsDemoted {
+        Self.actions(for: anchoredItem, isDemoted: anchoredIsDemoted)
+    }
+
+    nonisolated static func actions(for item: AppItem?, isDemoted: Bool) -> [LauncherMenuAction] {
+        let primary: LauncherMenuAction =
+            item.flatMap(CalculatorCopy.pasteboardText(for:)) == nil ? .open : .copy
+        var list: [LauncherMenuAction] = [primary]
+        if isDemoted {
             list.append(.resetRanking)
         } else {
             list.append(.decreaseRanking)
