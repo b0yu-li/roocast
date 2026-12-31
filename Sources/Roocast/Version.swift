@@ -4,9 +4,9 @@ import Foundation
 struct AppVersion {
     static let major = 0
     static let minor = 18
-    static let patch = 0
+    static let patch = 1
     /// Monotonic build stamped into CFBundleVersion (was hard-coded 1).
-    static let build = 7
+    static let build = 8
 
     static var string: String {
         "\(major).\(minor).\(patch)"
